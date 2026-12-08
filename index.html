@@ -918,9 +918,8 @@
     // =========================================================================
     const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzBKDGvPg023jAVrpVnyS6vO4mIQZiHhYrpb2QGZfa2VgLF33YXRAaGZ87OgjCvP3Z6/exec';
 
-    let APP_URL = (DEFAULT_SCRIPT_URL && !DEFAULT_SCRIPT_URL.includes('GANTI_DENGAN_URL'))
-      ? DEFAULT_SCRIPT_URL
-      : (localStorage.getItem('meynet_api_url') || '');
+    let APP_URL = DEFAULT_SCRIPT_URL;
+    localStorage.setItem('meynet_api_url', APP_URL);
     let APP_PIN = localStorage.getItem('meynet_api_pin') || '';
 
     let ALL_TX = [];
