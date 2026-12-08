@@ -1432,8 +1432,8 @@
     }
 
     function escapeJs(str) {
-      return String(str || '').replace(/\/g, '\\').replace(/'/g, "\'");
-    }
+  return String(str || '').split('\\').join('\\\\').split("'").join("\\'");
+}
 
     function openEditModal(rowIndex) {
       const tx = ALL_TX.find(x => x.rowIndex === rowIndex);
