@@ -1027,16 +1027,18 @@
       const statusEl = document.getElementById('syncStatus');
       statusEl.textContent = 'Menyinkronkan data dari Google Sheets...';
 
+      const controller = new AbortController();
+      const timeoutMs = 45000;
+      const timer = setTimeout(() => {
+        controller.abort('Permintaan melebihi batas waktu tunggu (45 detik).');
+      }, timeoutMs);
+
       try {
         const reqUrl = `${APP_URL}?action=getDashboardData&pin=${encodeURIComponent(APP_PIN)}`;
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 15000);
-        let res;
-        try {
-          res = await fetch(reqUrl, { redirect: 'follow', signal: controller.signal });
-        } finally {
-          clearTimeout(timer);
-        }
+        const res = await fetch(reqUrl, {
+          redirect: 'follow',
+          signal: controller.signal
+        });
         const rawText = await res.text();
         let json;
         try {
@@ -1067,9 +1069,18 @@
 
         statusEl.textContent = `Tersinkron (${ALL_TX.length} transaksi • ${json.data.updatedAt})`;
       } catch (err) {
-        const msg = err && err.message ? err.message : 'Gagal terhubung ke Google Apps Script';
+        let msg = 'Gagal terhubung ke Google Apps Script';
+        if (controller.signal.aborted) {
+          msg = typeof controller.signal.reason === 'string'
+            ? controller.signal.reason
+            : 'Koneksi dibatalkan karena waktu tunggu habis.';
+        } else if (err && err.message) {
+          msg = err.message;
+        }
         statusEl.textContent = 'Error: ' + msg;
         showToast(msg);
+      } finally {
+        clearTimeout(timer);
       }
     }
 
