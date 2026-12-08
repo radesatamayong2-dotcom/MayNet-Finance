@@ -1109,12 +1109,13 @@
     }
 
     function populateCustomerDropdown() {
+      normalizeCustomerDataset();
       const sel = document.getElementById('txPelanggan');
-      if (!ALL_CUSTOMERS.length) {
+      if (!CLEAN_CUSTOMERS.length) {
         sel.innerHTML = '<option value="">Belum ada pelanggan</option>';
         return;
       }
-      sel.innerHTML = ALL_CUSTOMERS.map(c =>
+      sel.innerHTML = CLEAN_CUSTOMERS.map(c =>
         `<option value="${c.nama}" data-tarif="${c.tarif}" data-penagih="${c.penagih}">${c.id} — ${c.nama} (${c.status})</option>`
       ).join('') + '<option value="Pelanggan Baru / Umum" data-tarif="100000" data-penagih="Mayong">Pelanggan Baru / Umum</option>';
       onCustomerSelect();
@@ -1599,36 +1600,92 @@ Data akan dihapus permanen dari Log_Transaksi.`);
     }
 
     // =========================================================================
+    // NORMALISASI DATA PELANGGAN & HEADER PERIODE DARI SHEET
+    // =========================================================================
+    let CLEAN_CUSTOMERS = [];
+    let CLEAN_PERIODS = []; // [{ key: 'TOTAL PELANGGAN TERDAFTAR', label: 'Mei 2025', rawDate: '...' }, ...]
+
+    function parseSheetPeriodLabel(rawHeader, dateRowObj, periodIdx) {
+      // Urutan periode Mey Net dimulai dari Mei 2025 (index 0 = Mei 2025)
+      if (typeof periodIdx === 'number' && periodIdx >= 0) {
+        const baseYear = 2025;
+        const baseMonthIndex = 4; // 0-indexed: Mei = 4
+        const totalMonths = baseYear * 12 + baseMonthIndex + periodIdx;
+        const yr = Math.floor(totalMonths / 12);
+        const mo = totalMonths % 12;
+        return `${MONTH_NAMES_ID[mo]} ${yr}`;
+      }
+
+      return String(rawHeader || '').trim();
+    }
+
+    function normalizeCustomerDataset() {
+      // Baris header yang ikut terbaca sebagai data pelanggan di Apps Script:
+      // 1) id === 'INFORMASI & TARIF PELANGGAN'
+      // 2) id === 'ID Pelanggan' (berisi tanggal periode asli di kolomnya!)
+      const dateHeaderRow = ALL_CUSTOMERS.find(c =>
+        String(c.id || '').trim().toUpperCase() === 'ID PELANGGAN' ||
+        String(c.nama || '').trim().toUpperCase() === 'NAMA PELANGGAN'
+      );
+
+      // Filter hanya baris pelanggan valid (yang punya ID seperti MN-001 atau bukan baris judul)
+      CLEAN_CUSTOMERS = ALL_CUSTOMERS.filter(c => {
+        const idUp = String(c.id || '').trim().toUpperCase();
+        const namaUp = String(c.nama || '').trim().toUpperCase();
+        if (!idUp) return false;
+        if (idUp.includes('INFORMASI') || idUp === 'ID PELANGGAN' || namaUp === 'NAMA PELANGGAN') return false;
+        return true;
+      });
+
+      // Filter kolom periode yang valid (buang kolom rekap seperti "TOTAL PEMBAYARAN" / "ESTIMASI OMZET")
+      CLEAN_PERIODS = (PERIOD_HEADERS || [])
+        .filter(h => {
+          const up = String(h || '').trim().toUpperCase();
+          if (!up) return false;
+          if (up.includes('TOTAL PEMBAYARAN') || up.includes('ESTIMASI OMZET') || up.includes('JUMLAH')) return false;
+          return true;
+        })
+        .map((h, idx) => {
+          const label = parseSheetPeriodLabel(h, dateHeaderRow, idx);
+          return { key: h, label };
+        });
+    }
+
+    // =========================================================================
     // DATA PELANGGAN: CEK BAYAR & MATRIKS PEMBAYARAN MUDAH DIBACA
     // =========================================================================
     function populatePaymentCheckMonths() {
+      normalizeCustomerDataset();
       const sel = document.getElementById('cekBayarBulan');
-      if (!PERIOD_HEADERS.length) {
+      if (!CLEAN_PERIODS.length) {
         sel.innerHTML = '<option value="">-</option>';
         return;
       }
-      // Tampilkan dari periode terbaru ke terlama agar bulan berjalan mudah dipilih
-      const reversed = PERIOD_HEADERS.slice().reverse();
-      sel.innerHTML = reversed.map(p => `<option value="${p}">${formatMonthLabel(p)} (${p})</option>`).join('');
+      // Urutkan dari periode terbaru ke terlama
+      const reversed = CLEAN_PERIODS.slice().reverse();
+      sel.innerHTML = reversed.map(p => `<option value="${p.key}">${p.label}</option>`).join('');
     }
 
     function renderPaymentCheck() {
       const pKey = document.getElementById('cekBayarBulan').value;
-      if (!pKey || !ALL_CUSTOMERS.length) return;
+      if (!pKey || !CLEAN_CUSTOMERS.length) return;
+
+      const periodObj = CLEAN_PERIODS.find(p => p.key === pKey);
+      const periodLabel = periodObj ? periodObj.label : pKey;
 
       const sudah = [];
       const belum = [];
 
-      ALL_CUSTOMERS.forEach(c => {
-        const st = (c.payments && c.payments[pKey]) ? String(c.payments[pKey]).toUpperCase() : '-';
-        if (st === 'LUNAS' || st === 'GRATIS') {
-          sudah.push(`${c.nama} (${st === 'GRATIS' ? 'Gratis' : 'Lunas'})`);
-        } else if (st === 'BELUM BAYAR') {
+      CLEAN_CUSTOMERS.forEach(c => {
+        const st = (c.payments && c.payments[pKey]) ? String(c.payments[pKey]).trim().toUpperCase() : '-';
+        if (st.includes('LUNAS') || st.includes('GRATIS')) {
+          sudah.push(`${c.nama} (${st.includes('GRATIS') ? 'Gratis' : 'Lunas'})`);
+        } else if (st.includes('BELUM')) {
           belum.push(c.nama);
         }
       });
 
-      document.getElementById('cekBayarSummary').textContent = `Ringkasan status bulan ${formatMonthLabel(pKey)}`;
+      document.getElementById('cekBayarSummary').textContent = `Ringkasan status pembayaran bulan ${periodLabel}`;
       document.getElementById('countSudahBayar').textContent = sudah.length;
       document.getElementById('countBelumBayar').textContent = belum.length;
       document.getElementById('listSudahBayar').textContent = sudah.length ? sudah.join(', ') : 'Belum ada';
@@ -1651,45 +1708,45 @@ Data akan dihapus permanen dari Log_Transaksi.`);
       const q = document.getElementById('custSearch').value.toLowerCase().trim();
       const statusFilter = document.getElementById('custStatusFilter').value;
 
-      const filtered = ALL_CUSTOMERS.filter(c => {
-        const stLower = c.status.toLowerCase();
+      const filtered = CLEAN_CUSTOMERS.filter(c => {
+        const stLower = String(c.status || '').toLowerCase();
         if (statusFilter === 'Aktif' && (!stLower.includes('aktif') || stLower.includes('non'))) return false;
         if (statusFilter === 'Isolir' && stLower.includes('aktif') && !stLower.includes('non')) return false;
-        if (q && !(c.id.toLowerCase().includes(q) || c.nama.toLowerCase().includes(q) || c.penagih.toLowerCase().includes(q))) return false;
+        if (q && !(String(c.id).toLowerCase().includes(q) || String(c.nama).toLowerCase().includes(q) || String(c.penagih).toLowerCase().includes(q))) return false;
         return true;
       });
 
       document.getElementById('custTotalCount').textContent = filtered.length;
 
-      // Render Header Matriks Bulan
+      // Render Header Matriks Bulan dengan nama bulan yang jelas (Mei 2025, Jun 2025, dst.)
       const headHtml = `
-        <th>ID</th>
-        <th>Pelanggan</th>
+        <th style="position:sticky; left:0; background:#f8fafc; z-index:2;">ID</th>
+        <th style="position:sticky; left:68px; background:#f8fafc; z-index:2;">Pelanggan</th>
         <th>Status</th>
         <th class="num">Tarif</th>
-        ${PERIOD_HEADERS.map(p => `<th class="center">${p}</th>`).join('')}
+        ${CLEAN_PERIODS.map(p => `<th class="center" style="min-width:92px;">${p.label}</th>`).join('')}
         <th class="num">Total Bayar</th>
         <th>Catatan</th>
       `;
       document.getElementById('matrixHeadRow').innerHTML = headHtml;
 
       document.getElementById('matrixTableBody').innerHTML = filtered.map(c => {
-        const isAktif = c.status.toLowerCase().includes('aktif') && !c.status.toLowerCase().includes('non');
-        const cellsHtml = PERIOD_HEADERS.map(p => {
-          const val = c.payments ? c.payments[p] : '-';
+        const isAktif = String(c.status || '').toLowerCase().includes('aktif') && !String(c.status || '').toLowerCase().includes('non');
+        const cellsHtml = CLEAN_PERIODS.map(p => {
+          const val = c.payments ? c.payments[p.key] : '-';
           return `<td class="center">${renderStatusPill(val)}</td>`;
         }).join('');
 
         return `<tr>
-          <td><strong>${c.id}</strong></td>
-          <td><strong>${c.nama}</strong><div style="font-size:11px; color:var(--muted);">Penagih: ${c.penagih}</div></td>
+          <td style="position:sticky; left:0; background:#fff; z-index:1; white-space:nowrap;"><strong>${c.id}</strong></td>
+          <td style="position:sticky; left:68px; background:#fff; z-index:1; min-width:130px;"><strong>${c.nama}</strong><div style="font-size:11px; color:var(--muted);">Penagih: ${c.penagih}</div></td>
           <td><span class="badge ${isAktif ? 'badge-green' : 'badge-red'}">${c.status}</span></td>
           <td class="num">${formatRp(c.tarif)}</td>
           ${cellsHtml}
           <td class="num" style="color:var(--success);">${formatRp(c.totalDibayar)}</td>
           <td style="font-size:12px; color:var(--muted); min-width:170px;">${c.catatan || '-'}</td>
         </tr>`;
-      }).join('') || `<tr><td colspan="${5 + PERIOD_HEADERS.length}" style="text-align:center; color:var(--muted);">Tidak ada data pelanggan.</td></tr>`;
+      }).join('') || `<tr><td colspan="${5 + CLEAN_PERIODS.length}" style="text-align:center; color:var(--muted);">Tidak ada data pelanggan.</td></tr>`;
     }
 
     async function submitNewCustomer(e) {
