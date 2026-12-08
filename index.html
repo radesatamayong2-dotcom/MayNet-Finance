@@ -47,7 +47,7 @@
       box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
     }
     .topbar-inner {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
       display: flex;
       align-items: center;
@@ -65,7 +65,7 @@
       border: 1px solid rgba(255,255,255,0.25);
     }
     .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
-    .brand p { font-size: 12px; opacity: 0.85; }
+    .brand p { font-size: 12px; opacity: 0.88; }
     .top-actions { display: flex; align-items: center; gap: 8px; }
     .btn-top {
       background: rgba(255,255,255,0.15);
@@ -89,7 +89,7 @@
       z-index: 30;
     }
     .nav-inner {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
       display: flex;
       gap: 6px;
@@ -116,7 +116,7 @@
 
     /* Container */
     .container {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 20px auto;
       padding: 0 16px;
     }
@@ -146,7 +146,7 @@
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 14px;
       margin-bottom: 16px;
     }
@@ -184,17 +184,35 @@
     /* Tables */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
     th {
       background: #f8fafc;
       color: var(--muted);
       font-weight: 700;
-      font-size: 11.5px;
+      font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.03em;
+      white-space: nowrap;
     }
     tr:hover td { background: #f8fafc; }
     .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .center { text-align: center; }
+
+    /* Payment Status Pills (Mudah dibaca) */
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill-lunas { background: #dcfce7; color: #15803d; }
+    .pill-belum { background: #fee2e2; color: #b91c1c; }
+    .pill-gratis { background: #e0f2fe; color: #0369a1; }
+    .pill-cuti { background: #fef3c7; color: #b45309; }
+    .pill-putus { background: #f1f5f9; color: #64748b; }
+    .pill-dash { color: #94a3b8; font-weight: 400; }
 
     .badge {
       display: inline-block;
@@ -207,6 +225,22 @@
     .badge-red { background: var(--danger-bg); color: var(--danger); }
     .badge-amber { background: var(--warning-bg); color: var(--warning); }
     .badge-blue { background: #e0f2fe; color: #0369a1; }
+
+    /* Action buttons in table */
+    .action-btns { display: flex; gap: 6px; justify-content: flex-end; }
+    .btn-sm {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-sm:hover { background: #f1f5f9; }
+    .btn-sm.edit { color: var(--primary); border-color: #bfdbfe; background: #eff6ff; }
+    .btn-sm.del { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
 
     /* Sub-menu Input Selector */
     .input-type-grid {
@@ -289,12 +323,12 @@
     }
     .filter-row select, .filter-row input {
       width: auto;
-      min-width: 150px;
+      min-width: 145px;
       padding: 8px 11px;
       font-size: 13px;
     }
 
-    /* Setup / Login Modal */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -308,10 +342,12 @@
     .modal-box {
       background: #fff;
       border-radius: 16px;
-      max-width: 460px;
+      max-width: 480px;
       width: 100%;
       padding: 22px;
       box-shadow: 0 20px 35px rgba(0,0,0,0.2);
+      max-height: 92vh;
+      overflow-y: auto;
     }
 
     /* Toast */
@@ -330,7 +366,7 @@
       font-weight: 500;
       box-shadow: 0 10px 25px rgba(0,0,0,0.2);
       display: none;
-      z-index: 90;
+      z-index: 120;
     }
     .toast.show { display: block; }
 
@@ -375,12 +411,12 @@
         <div class="brand-logo">MN</div>
         <div>
           <h1>Mey Net Finance</h1>
-          <p id="syncStatus">Menghubungkan ke Google Sheets...</p>
+          <p id="syncStatus">Memuat data...</p>
         </div>
       </div>
       <div class="top-actions">
         <button class="btn-top" onclick="loadData()">↻ Refresh</button>
-        <button class="btn-top" onclick="openConfigModal()">⚙ Koneksi & PIN</button>
+        <button class="btn-top" onclick="openPinModal()">🔒 Ganti PIN</button>
       </div>
     </div>
   </header>
@@ -417,17 +453,16 @@
         </div>
       </div>
 
-      <!-- 4 KPI UTAMA -->
       <div class="kpi-grid">
         <div class="kpi-box green">
           <div class="kpi-label">Pemasukan Pelanggan</div>
           <div class="kpi-val" id="kpiPemasukan">Rp 0</div>
-          <div class="kpi-note" id="kpiPemasukanNote">Iuran WiFi & Pasang Baru</div>
+          <div class="kpi-note">Iuran WiFi & Pasang Baru</div>
         </div>
         <div class="kpi-box red">
           <div class="kpi-label">Pengeluaran Operasional</div>
           <div class="kpi-val" id="kpiPengeluaran">Rp 0</div>
-          <div class="kpi-note" id="kpiPengeluaranNote">Alat, Bandwidth, Teknisi, dll</div>
+          <div class="kpi-note">Alat, Bandwidth, Teknisi, dll</div>
         </div>
         <div class="kpi-box">
           <div class="kpi-label">Laba Bersih Usaha</div>
@@ -437,11 +472,10 @@
         <div class="kpi-box amber">
           <div class="kpi-label">Saldo Kas Usaha Riil</div>
           <div class="kpi-val" id="kpiSaldoKas">Rp 0</div>
-          <div class="kpi-note" id="kpiKasDetail">Brankas + Pegangan Anggota</div>
+          <div class="kpi-note">Brankas + Pegangan Anggota</div>
         </div>
       </div>
 
-      <!-- KONTROL DOMPET & BAGI HASIL 45/45/10 -->
       <div class="two-col">
         <div class="card">
           <div class="card-header">
@@ -488,7 +522,6 @@
         </div>
       </div>
 
-      <!-- GRAFIK TREN BULANAN -->
       <div class="card">
         <div class="card-header">
           <div>
@@ -537,7 +570,6 @@
 
         <form id="txForm" onsubmit="submitTransaction(event)">
           <div class="form-grid">
-            <!-- Jenis Transaksi Terkunci / Terpilih sesuai menu -->
             <div class="form-group" id="groupJenisLain" style="display:none;">
               <label for="txJenisLain">Jenis Transaksi</label>
               <select id="txJenisLain" onchange="updateCategoryOptions()">
@@ -547,7 +579,6 @@
               </select>
             </div>
 
-            <!-- Dropdown Pelanggan (Khusus Pemasukan) -->
             <div class="form-group" id="groupPelanggan">
               <label for="txPelanggan">Pilih Nama / Kode Pelanggan</label>
               <select id="txPelanggan" onchange="onCustomerSelect()">
@@ -555,7 +586,6 @@
               </select>
             </div>
 
-            <!-- Bulan Tagihan (Khusus Pemasukan) -->
             <div class="form-group" id="groupBulanTagihan">
               <label for="txBulanTagihan">Untuk Tagihan Bulan</label>
               <input type="month" id="txBulanTagihan" />
@@ -572,7 +602,7 @@
             </div>
 
             <div class="form-group">
-              <label for="txDompet" id="labelDompet">Masuk ke Dompet Kas</label>
+              <label for="txDompet" id="labelDompet">Uang Masuk ke Dompet</label>
               <select id="txDompet" required>
                 <option value="Bendahara Utama (Mayong)">Bendahara Utama (Mayong)</option>
                 <option value="Pegangan Capik">Pegangan Capik</option>
@@ -596,12 +626,12 @@
             </div>
 
             <div class="form-group full">
-              <label for="txKeterangan" id="labelKeterangan">Catatan Tambahan (Opsional untuk Iuran)</label>
+              <label for="txKeterangan" id="labelKeterangan">Catatan Tambahan (Opsional)</label>
               <input type="text" id="txKeterangan" placeholder="Contoh: Diskon 25rb / Beli ONT 2 bh / Nota toko..." />
             </div>
           </div>
 
-          <button type="submit" class="btn-submit green" id="btnSubmitTx">Simpan Transaksi Pemasukan</button>
+          <button type="submit" class="btn-submit green" id="btnSubmitTx">Simpan Pemasukan WiFi</button>
         </form>
       </div>
     </section>
@@ -611,8 +641,8 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">Rincian Log Transaksi</div>
-            <div class="card-sub">Filter berdasarkan bulan, jenis transaksi, atau kata kunci</div>
+            <div class="card-title">Rincian Log Transaksi (Bisa Edit & Hapus)</div>
+            <div class="card-sub">Klik Edit untuk memperbaiki salah input, atau Hapus untuk membatalkan baris salah input</div>
           </div>
           <div class="kpi-note" id="detailCountLabel">0 transaksi ditampilkan</div>
         </div>
@@ -637,7 +667,7 @@
             <option value="Mangil">Mangil</option>
             <option value="Teknisi / Lainnya">Teknisi / Lainnya</option>
           </select>
-          <input type="text" id="detSearch" placeholder="Cari nama pelanggan / barang..." oninput="renderDetailTable()" style="flex:1; min-width: 190px;" />
+          <input type="text" id="detSearch" placeholder="Cari nama pelanggan / barang..." oninput="renderDetailTable()" style="flex:1; min-width: 180px;" />
         </div>
 
         <div class="table-wrap">
@@ -651,6 +681,7 @@
                 <th>Dompet</th>
                 <th>Pelaksana</th>
                 <th class="num">Nominal</th>
+                <th class="center">Aksi</th>
               </tr>
             </thead>
             <tbody id="detailTableBody"></tbody>
@@ -658,7 +689,6 @@
         </div>
       </div>
 
-      <!-- TABEL REKAP BULANAN -->
       <div class="card">
         <div class="card-header">
           <div>
@@ -684,8 +714,71 @@
       </div>
     </section>
 
-    <!-- ==================== PAGE 4: DATA PELANGGAN & TAMBAH PELANGGAN ==================== -->
+    <!-- ==================== PAGE 4: DATA PELANGGAN & MATRIKS PEMBAYARAN ==================== -->
     <section id="page-pelanggan" class="page">
+      <!-- Ringkasan Cepat Siapa Sudah Bayar / Belum Bayar -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Cek Cepat Status Bayar per Bulan</div>
+            <div class="card-sub" id="cekBayarSummary">Pilih bulan untuk melihat pelanggan yang sudah bayar dan belum bayar</div>
+          </div>
+          <select id="cekBayarBulan" onchange="renderPaymentCheck()" style="max-width: 200px;"></select>
+        </div>
+        <div class="two-col" style="margin-top: 8px;">
+          <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:12px;">
+            <div style="font-size:12.5px; font-weight:700; color:#15803d; margin-bottom:6px;">
+              ✅ Sudah Bayar / Lunas / Gratis (<span id="countSudahBayar">0</span>)
+            </div>
+            <div id="listSudahBayar" style="font-size:12.5px; color:#166534;">-</div>
+          </div>
+          <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:12px; padding:12px;">
+            <div style="font-size:12.5px; font-weight:700; color:#b91c1c; margin-bottom:6px;">
+              ❌ Belum Bayar (<span id="countBelumBayar">0</span>)
+            </div>
+            <div id="listBelumBayar" style="font-size:12.5px; color:#991b1b;">-</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Matriks Pembayaran Pelanggan (Versi Mudah Dibaca) -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Matriks Pembayaran Iuran Pelanggan (<span id="custTotalCount">0</span> Pelanggan)</div>
+            <div class="card-sub">
+              Keterangan status: <span class="pill pill-lunas">LUNAS</span>
+              <span class="pill pill-belum">BELUM BAYAR</span>
+              <span class="pill pill-gratis">GRATIS</span>
+              <span class="pill pill-cuti">CUTI</span>
+              <span class="pill pill-putus">PUTUS</span>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="custStatusFilter" onchange="renderCustomerMatrix()">
+              <option value="ALL">Semua Status Layanan</option>
+              <option value="Aktif">Aktif Saja</option>
+              <option value="Isolir">Isolir / Nonaktif</option>
+            </select>
+            <input type="text" id="custSearch" placeholder="Cari ID / nama pelanggan..." oninput="renderCustomerMatrix()" style="max-width: 210px;" />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr id="matrixHeadRow">
+                <th>ID</th>
+                <th>Pelanggan</th>
+                <th>Status</th>
+                <th class="num">Tarif</th>
+              </tr>
+            </thead>
+            <tbody id="matrixTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tambah Pelanggan Baru -->
       <div class="card">
         <div class="card-header">
           <div>
@@ -719,30 +812,6 @@
           <button type="submit" class="btn-submit" id="btnSubmitCust">+ Daftarkan Pelanggan Baru</button>
         </form>
       </div>
-
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <div class="card-title">Daftar Pelanggan Terdaftar (<span id="custTotalCount">0</span>)</div>
-            <div class="card-sub">Tersinkronisasi langsung dengan tab Database_Pelanggan</div>
-          </div>
-          <input type="text" id="custSearch" placeholder="Cari ID atau nama pelanggan..." oninput="renderCustomerTable()" style="max-width: 240px;" />
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Nama / Kode</th>
-                <th>Status</th>
-                <th class="num">Tarif Bulanan</th>
-                <th>Penagih</th>
-              </tr>
-            </thead>
-            <tbody id="customerTableBody"></tbody>
-          </table>
-        </div>
-      </div>
     </section>
 
   </main>
@@ -763,25 +832,81 @@
     </button>
   </nav>
 
-  <!-- MODAL KONFIGURASI URL APPS SCRIPT & PIN -->
-  <div class="modal-backdrop" id="configModal">
+  <!-- MODAL PIN SAJA (URL SCRIPT SUDAH TERTANAM OTOMATIS) -->
+  <div class="modal-backdrop" id="pinModal">
     <div class="modal-box">
-      <h3 style="font-size: 17px; color: var(--primary); margin-bottom: 6px;">Pengaturan Koneksi Google Sheets</h3>
+      <h3 style="font-size: 17px; color: var(--primary); margin-bottom: 6px;">Masukkan PIN Akses Mey Net</h3>
       <p style="font-size: 12.5px; color: var(--muted); margin-bottom: 14px;">
-        Tempel URL Web App dari Google Apps Script dan masukkan PIN pengelola Mey Net. Pengaturan tersimpan otomatis di perangkat ini.
+        Link Google Apps Script sudah terpasang otomatis di website. Anda cukup memasukkan PIN sekali di perangkat ini.
       </p>
-      <div class="form-group" style="margin-bottom: 12px;">
-        <label for="cfgUrl">URL Web App Google Apps Script</label>
-        <input type="url" id="cfgUrl" placeholder="https://script.google.com/macros/s/.../exec" />
-      </div>
       <div class="form-group" style="margin-bottom: 16px;">
         <label for="cfgPin">PIN Akses Pengelola</label>
-        <input type="password" id="cfgPin" placeholder="Masukkan PIN (default: 1234)" />
+        <input type="password" id="cfgPin" placeholder="Masukkan PIN (default: 1234)" onkeydown="if(event.key==='Enter') savePin()" />
       </div>
       <div style="display:flex; gap:10px;">
-        <button type="button" class="btn-submit" style="margin-top:0;" onclick="saveConfig()">Simpan & Muat Data</button>
-        <button type="button" class="btn-submit" style="margin-top:0; background:#64748b;" onclick="closeConfigModal()">Tutup</button>
+        <button type="button" class="btn-submit" style="margin-top:0;" onclick="savePin()">Masuk & Muat Data</button>
+        <button type="button" class="btn-submit" style="margin-top:0; background:#64748b;" onclick="closePinModal()">Tutup</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT TRANSAKSI -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-box">
+      <h3 style="font-size: 17px; color: var(--primary); margin-bottom: 12px;">Edit Data Transaksi</h3>
+      <form onsubmit="submitEditTransaction(event)">
+        <input type="hidden" id="editRowIndex" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="editTanggal">Tanggal</label>
+            <input type="date" id="editTanggal" required />
+          </div>
+          <div class="form-group">
+            <label for="editNominal">Nominal (Rp)</label>
+            <input type="text" id="editNominal" inputmode="numeric" oninput="formatRupiahInput(this)" required />
+          </div>
+          <div class="form-group full">
+            <label for="editJenis">Jenis Transaksi</label>
+            <select id="editJenis" required>
+              <option value="Pemasukan (Tagihan Pelanggan)">Pemasukan (Tagihan Pelanggan)</option>
+              <option value="Pengeluaran Operasional">Pengeluaran Operasional</option>
+              <option value="Reimburse / Penggantian Talangan">Reimburse / Penggantian Talangan</option>
+              <option value="Pencairan Bagi Hasil">Pencairan Bagi Hasil</option>
+              <option value="Setor Kas ke Bendahara">Setor Kas ke Bendahara</option>
+              <option value="Modal / Investor Masuk">Modal / Investor Masuk</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editKategori">Kategori Detail</label>
+            <input type="text" id="editKategori" required />
+          </div>
+          <div class="form-group">
+            <label for="editPelaksana">Pelaksana / Pemakai Dana</label>
+            <select id="editPelaksana" required>
+              <option value="Mayong">Mayong</option>
+              <option value="Capik">Capik</option>
+              <option value="Mangil">Mangil</option>
+              <option value="Teknisi / Lainnya">Teknisi / Lainnya</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label for="editDompet">Sumber / Dompet Kas</label>
+            <select id="editDompet" required>
+              <option value="Bendahara Utama (Mayong)">Bendahara Utama (Mayong)</option>
+              <option value="Pegangan Capik">Pegangan Capik</option>
+              <option value="Pegangan Mangil">Pegangan Mangil</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label for="editKeterangan">Keterangan Detail</label>
+            <input type="text" id="editKeterangan" required />
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:14px;">
+          <button type="submit" class="btn-submit" style="margin-top:0;" id="btnSaveEdit">Simpan Perubahan</button>
+          <button type="button" class="btn-submit" style="margin-top:0; background:#64748b;" onclick="closeEditModal()">Batal</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -789,12 +914,18 @@
 
   <script>
     // =========================================================================
-    // STATE & KONFIGURASI
+    // KONFIGURASI UTAMA (URL APPS SCRIPT TERTANAM AGAR TIDAK PERLU INPUT ULANG)
     // =========================================================================
-    let APP_URL = localStorage.getItem('meynet_api_url') || '';
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzBKDGvPg023jAVrpVnyS6vO4mIQZiHhYrpb2QGZfa2VgLF33YXRAaGZ87OgjCvP3Z6/exec';
+
+    let APP_URL = (DEFAULT_SCRIPT_URL && !DEFAULT_SCRIPT_URL.includes('GANTI_DENGAN_URL'))
+      ? DEFAULT_SCRIPT_URL
+      : (localStorage.getItem('meynet_api_url') || '');
     let APP_PIN = localStorage.getItem('meynet_api_pin') || '';
+
     let ALL_TX = [];
     let ALL_CUSTOMERS = [];
+    let PERIOD_HEADERS = [];
     let currentInputType = 'pemasukan';
     let trendChartInstance = null;
 
@@ -804,7 +935,6 @@
     ];
 
     document.addEventListener('DOMContentLoaded', () => {
-      // Set default tanggal & bulan tagihan hari ini
       const today = new Date();
       const yyyy = today.getFullYear();
       const mm = String(today.getMonth() + 1).padStart(2, '0');
@@ -814,17 +944,19 @@
 
       selectInputType('pemasukan');
 
-      if (!APP_URL || !APP_PIN) {
-        openConfigModal();
-        document.getElementById('syncStatus').textContent = 'Belum terhubung — klik Koneksi & PIN';
+      if (!APP_URL) {
+        document.getElementById('syncStatus').textContent = 'URL Web App belum diisi di kode index.html';
+        return;
+      }
+
+      if (!APP_PIN) {
+        openPinModal();
+        document.getElementById('syncStatus').textContent = 'Masukkan PIN untuk memuat data';
       } else {
         loadData();
       }
     });
 
-    // =========================================================================
-    // NAVIGASI & MODAL
-    // =========================================================================
     function switchPage(pageName) {
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.getElementById('page-' + pageName).classList.add('active');
@@ -834,28 +966,25 @@
       });
     }
 
-    function openConfigModal() {
-      document.getElementById('cfgUrl').value = APP_URL;
+    function openPinModal() {
       document.getElementById('cfgPin').value = APP_PIN;
-      document.getElementById('configModal').classList.add('open');
+      document.getElementById('pinModal').classList.add('open');
+      setTimeout(() => document.getElementById('cfgPin').focus(), 100);
     }
 
-    function closeConfigModal() {
-      document.getElementById('configModal').classList.remove('open');
+    function closePinModal() {
+      document.getElementById('pinModal').classList.remove('open');
     }
 
-    function saveConfig() {
-      const url = document.getElementById('cfgUrl').value.trim();
+    function savePin() {
       const pin = document.getElementById('cfgPin').value.trim();
-      if (!url || !pin) {
-        showToast('URL Web App dan PIN wajib diisi.');
+      if (!pin) {
+        showToast('PIN wajib diisi.');
         return;
       }
-      APP_URL = url;
       APP_PIN = pin;
-      localStorage.setItem('meynet_api_url', APP_URL);
       localStorage.setItem('meynet_api_pin', APP_PIN);
-      closeConfigModal();
+      closePinModal();
       loadData();
     }
 
@@ -881,16 +1010,23 @@
       return Number(String(val || '0').replace(/[^0-9]/g, '')) || 0;
     }
 
+    function formatMonthLabel(ym) {
+      const clean = String(ym || '').slice(0, 7);
+      const [y, m] = clean.split('-');
+      const idx = parseInt(m, 10) - 1;
+      return (MONTH_NAMES_ID[idx] || m) + ' ' + (y || '');
+    }
+
     // =========================================================================
-    // AMBIL DATA DARI GOOGLE SHEETS
+    // LOAD DATA DARI GOOGLE SHEETS
     // =========================================================================
     async function loadData() {
-      if (!APP_URL || !APP_PIN) {
-        openConfigModal();
+      if (!APP_PIN) {
+        openPinModal();
         return;
       }
       const statusEl = document.getElementById('syncStatus');
-      statusEl.textContent = 'Memuat data terbaru dari Google Sheets...';
+      statusEl.textContent = 'Menyinkronkan data dari Google Sheets...';
 
       try {
         const reqUrl = `${APP_URL}?action=getDashboardData&pin=${encodeURIComponent(APP_PIN)}`;
@@ -898,26 +1034,29 @@
         const json = await res.json();
 
         if (json.status !== 'success') {
-          statusEl.textContent = 'Gagal koneksi: ' + (json.message || 'Error');
-          showToast(json.message || 'Gagal memuat data.');
-          if (json.code === 'UNAUTHORIZED') openConfigModal();
+          statusEl.textContent = json.message || 'Gagal autentikasi PIN';
+          showToast(json.message || 'PIN salah atau gagal memuat data.');
+          if (json.code === 'UNAUTHORIZED') openPinModal();
           return;
         }
 
         ALL_TX = json.data.transactions || [];
         ALL_CUSTOMERS = json.data.customers || [];
+        PERIOD_HEADERS = json.data.periodHeaders || [];
 
         populateFilterDropdowns();
         populateCustomerDropdown();
+        populatePaymentCheckMonths();
         renderSummary();
         renderDetailTable();
         renderMonthlyRecap();
-        renderCustomerTable();
+        renderCustomerMatrix();
+        renderPaymentCheck();
 
-        statusEl.textContent = `Tersinkron (${ALL_TX.length} transaksi • Update: ${json.data.updatedAt})`;
+        statusEl.textContent = `Tersinkron (${ALL_TX.length} transaksi • ${json.data.updatedAt})`;
       } catch (err) {
-        statusEl.textContent = 'Gagal terhubung ke server Apps Script';
-        showToast('Error jaringan: pastikan URL Web App benar dan akses diset ke Anyone.');
+        statusEl.textContent = 'Gagal terhubung ke Google Apps Script';
+        showToast('Gagal memuat data. Periksa koneksi internet atau deploy Web App.');
       }
     }
 
@@ -945,12 +1084,6 @@
       sumYear.innerHTML = years.map(y => `<option value="${y}">Tahun ${y}</option>`).join('');
     }
 
-    function formatMonthLabel(ym) {
-      const [y, m] = ym.split('-');
-      const idx = parseInt(m, 10) - 1;
-      return (MONTH_NAMES_ID[idx] || m) + ' ' + y;
-    }
-
     function populateCustomerDropdown() {
       const sel = document.getElementById('txPelanggan');
       if (!ALL_CUSTOMERS.length) {
@@ -975,7 +1108,7 @@
     }
 
     // =========================================================================
-    // LOGIKA RINGKASAN, DOMPET, BAGI HASIL & GRAFIK
+    // RINGKASAN, DOMPET, BAGI HASIL & GRAFIK
     // =========================================================================
     function onSumFilterChange() {
       const mode = document.getElementById('sumMode').value;
@@ -1000,11 +1133,10 @@
         document.getElementById('summaryScopeLabel').textContent = 'Menampilkan seluruh akumulasi transaksi';
       }
 
-      let pemasukan = 0, pengeluaran = 0, wdTotal = 0;
+      let pemasukan = 0, pengeluaran = 0;
       filtered.forEach(t => {
         if (t.jenis === 'Pemasukan (Tagihan Pelanggan)') pemasukan += t.nominal;
         else if (t.jenis === 'Pengeluaran Operasional') pengeluaran += t.nominal;
-        else if (t.jenis === 'Pencairan Bagi Hasil') wdTotal += t.nominal;
       });
 
       const laba = pemasukan - pengeluaran;
@@ -1015,7 +1147,6 @@
       document.getElementById('kpiLaba').textContent = formatRp(laba);
       document.getElementById('kpiMargin').textContent = `Margin Laba: ${margin}%`;
 
-      // Hitung Posisi Kas Akumulasi Riil per Dompet (selalu akumulasi seluruh transaksi)
       const wallets = {
         'Bendahara Utama (Mayong)': { masuk: 0, keluar: 0 },
         'Pegangan Capik': { masuk: 0, keluar: 0 },
@@ -1042,7 +1173,6 @@
           if (wallets[w]) wallets[w].keluar += t.nominal;
           wallets['Bendahara Utama (Mayong)'].masuk += t.nominal;
         } else if (t.jenis === 'Reimburse / Penggantian Talangan') {
-          // Mayong mengganti talangan ke Capik / Mangil
           wallets['Bendahara Utama (Mayong)'].keluar += t.nominal;
           if (t.pelaksana === 'Capik') wallets['Pegangan Capik'].masuk += t.nominal;
           if (t.pelaksana === 'Mangil') wallets['Pegangan Mangil'].masuk += t.nominal;
@@ -1050,7 +1180,7 @@
       });
 
       let totalKasFisik = 0;
-      const walletRows = Object.entries(wallets).map(([name, v]) => {
+      document.getElementById('walletTableBody').innerHTML = Object.entries(wallets).map(([name, v]) => {
         const sisa = v.masuk - v.keluar;
         totalKasFisik += sisa;
         return `<tr>
@@ -1060,10 +1190,8 @@
           <td class="num" style="color:${sisa < 0 ? 'var(--danger)' : 'var(--success)'}">${formatRp(sisa)}</td>
         </tr>`;
       }).join('');
-      document.getElementById('walletTableBody').innerHTML = walletRows;
       document.getElementById('kpiSaldoKas').textContent = formatRp(totalKasFisik);
 
-      // Tabel Bagi Hasil 45% / 45% / 10%
       const baseLaba = mode === 'all' ? (totalPemasukanAll - totalPengeluaranAll) : laba;
       const sisaCapik = wallets['Pegangan Capik'].masuk - wallets['Pegangan Capik'].keluar;
       const sisaMangil = wallets['Pegangan Mangil'].masuk - wallets['Pegangan Mangil'].keluar;
@@ -1113,68 +1241,36 @@
         data: {
           labels,
           datasets: [
-            {
-              type: 'bar',
-              label: 'Pemasukan',
-              data: dataIn,
-              backgroundColor: 'rgba(22, 163, 74, 0.78)',
-              borderRadius: 5
-            },
-            {
-              type: 'bar',
-              label: 'Pengeluaran',
-              data: dataOut,
-              backgroundColor: 'rgba(220, 38, 38, 0.75)',
-              borderRadius: 5
-            },
-            {
-              type: 'line',
-              label: 'Laba Bersih',
-              data: dataProfit,
-              borderColor: '#152e60',
-              backgroundColor: '#152e60',
-              borderWidth: 2.5,
-              tension: 0.25,
-              pointRadius: 3
-            }
+            { type: 'bar', label: 'Pemasukan', data: dataIn, backgroundColor: 'rgba(22, 163, 74, 0.78)', borderRadius: 5 },
+            { type: 'bar', label: 'Pengeluaran', data: dataOut, backgroundColor: 'rgba(220, 38, 38, 0.75)', borderRadius: 5 },
+            { type: 'line', label: 'Laba Bersih', data: dataProfit, borderColor: '#152e60', backgroundColor: '#152e60', borderWidth: 2.5, tension: 0.25, pointRadius: 3 }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'top' }
-          },
+          plugins: { legend: { position: 'top' } },
           scales: {
-            y: {
-              ticks: {
-                callback: v => 'Rp ' + (v / 1000).toLocaleString('id-ID') + 'k'
-              }
-            }
+            y: { ticks: { callback: v => 'Rp ' + (v / 1000).toLocaleString('id-ID') + 'k' } }
           }
         }
       });
     }
 
     // =========================================================================
-    // LOGIKA FORM INPUT TERPISAH PER MENU
+    // INPUT TRANSAKSI TERPISAH PER MENU
     // =========================================================================
     function selectInputType(type) {
       currentInputType = type;
 
-      document.querySelectorAll('.type-btn').forEach(b => {
-        b.className = 'type-btn';
-      });
+      document.querySelectorAll('.type-btn').forEach(b => { b.className = 'type-btn'; });
       document.getElementById('btnType-' + type).classList.add('active-' + type);
 
-      const groupPelanggan = document.getElementById('groupPelanggan');
-      const groupBulanTagihan = document.getElementById('groupBulanTagihan');
-      const groupJenisLain = document.getElementById('groupJenisLain');
-      const btnSubmit = document.getElementById('btnSubmitTx');
+      document.getElementById('groupPelanggan').style.display = type === 'pemasukan' ? 'flex' : 'none';
+      document.getElementById('groupBulanTagihan').style.display = type === 'pemasukan' ? 'flex' : 'none';
+      document.getElementById('groupJenisLain').style.display = type === 'lainnya' ? 'flex' : 'none';
 
-      groupPelanggan.style.display = type === 'pemasukan' ? 'flex' : 'none';
-      groupBulanTagihan.style.display = type === 'pemasukan' ? 'flex' : 'none';
-      groupJenisLain.style.display = type === 'lainnya' ? 'flex' : 'none';
+      const btnSubmit = document.getElementById('btnSubmitTx');
 
       if (type === 'pemasukan') {
         document.getElementById('labelDompet').textContent = 'Uang Masuk ke Dompet';
@@ -1218,14 +1314,7 @@
       if (currentInputType === 'pemasukan') {
         opts = ['Iuran Bulanan WiFi', 'Pasang Baru (PSB)', 'Lain-lain'];
       } else if (currentInputType === 'pengeluaran') {
-        opts = [
-          'Beli Alat / Material',
-          'Bandwidth / ISP Utama',
-          'Transportasi / Bensin',
-          'Sewa Alat',
-          'Bayar Teknisi',
-          'Lain-lain'
-        ];
+        opts = ['Beli Alat / Material', 'Bandwidth / ISP Utama', 'Transportasi / Bensin', 'Sewa Alat', 'Bayar Teknisi', 'Lain-lain'];
       } else if (currentInputType === 'reimburse') {
         opts = ['Reimburse / Ganti Talangan'];
       } else {
@@ -1240,16 +1329,10 @@
 
     async function submitTransaction(e) {
       e.preventDefault();
-      if (!APP_URL || !APP_PIN) {
-        openConfigModal();
-        return;
-      }
+      if (!APP_PIN) { openPinModal(); return; }
 
       const nominal = parseRupiahInput(document.getElementById('txNominal').value);
-      if (nominal <= 0) {
-        showToast('Nominal harus lebih dari Rp 0.');
-        return;
-      }
+      if (nominal <= 0) { showToast('Nominal harus lebih dari Rp 0.'); return; }
 
       let jenis = '';
       if (currentInputType === 'pemasukan') jenis = 'Pemasukan (Tagihan Pelanggan)';
@@ -1268,9 +1351,7 @@
         const pelanggan = document.getElementById('txPelanggan').value;
         const ym = document.getElementById('txBulanTagihan').value;
         const labelBulan = ym ? formatMonthLabel(ym) : '';
-        const prefix = kategori === 'Pasang Baru (PSB)'
-          ? `PSB ${labelBulan} - ${pelanggan}`
-          : `Tagihan ${labelBulan} - ${pelanggan}`;
+        const prefix = kategori === 'Pasang Baru (PSB)' ? `PSB ${labelBulan} - ${pelanggan}` : `Tagihan ${labelBulan} - ${pelanggan}`;
         keterangan = catatan ? `${prefix} [${catatan}]` : prefix;
       } else if (!keterangan) {
         keterangan = kategori;
@@ -1288,13 +1369,7 @@
           body: JSON.stringify({
             action: 'addTransaction',
             pin: APP_PIN,
-            jenis,
-            nominal,
-            dompet,
-            pelaksana,
-            kategori,
-            keterangan,
-            tanggal
+            jenis, nominal, dompet, pelaksana, kategori, keterangan, tanggal
           })
         });
         const json = await res.json();
@@ -1315,7 +1390,7 @@
     }
 
     // =========================================================================
-    // TABEL DETAIL TRANSAKSI & REKAP BULANAN
+    // DETAIL TRANSAKSI + EDIT & HAPUS
     // =========================================================================
     function renderDetailTable() {
       const m = document.getElementById('detMonth').value;
@@ -1347,8 +1422,116 @@
           <td>${t.dompet.replace('Bendahara Utama ', '')}</td>
           <td>${t.pelaksana}</td>
           <td class="num">${formatRp(t.nominal)}</td>
+          <td class="center" style="white-space:nowrap;">
+            <div class="action-btns">
+              <button type="button" class="btn-sm edit" onclick="openEditModal(${t.rowIndex})">Edit</button>
+              <button type="button" class="btn-sm del" onclick="confirmDeleteTransaction(${t.rowIndex}, '${escapeJs(t.keterangan)}', ${t.nominal})">Hapus</button>
+            </div>
+          </td>
         </tr>`;
-      }).join('') || '<tr><td colspan="7" style="text-align:center; color:var(--muted);">Tidak ada transaksi yang cocok.</td></tr>';
+      }).join('') || '<tr><td colspan="8" style="text-align:center; color:var(--muted);">Tidak ada transaksi yang cocok.</td></tr>';
+    }
+
+    function escapeJs(str) {
+      return String(str || '').replace(/\/g, '\\').replace(/'/g, "\'");
+    }
+
+    function openEditModal(rowIndex) {
+      const tx = ALL_TX.find(x => x.rowIndex === rowIndex);
+      if (!tx) return;
+
+      document.getElementById('editRowIndex').value = tx.rowIndex;
+      document.getElementById('editTanggal').value = (tx.timestamp || '').slice(0, 10);
+      document.getElementById('editNominal').value = Number(tx.nominal || 0).toLocaleString('id-ID');
+      document.getElementById('editJenis').value = tx.jenis;
+      document.getElementById('editKategori').value = tx.kategori;
+      document.getElementById('editPelaksana').value = tx.pelaksana;
+      document.getElementById('editDompet').value = tx.dompet;
+      document.getElementById('editKeterangan').value = tx.keterangan;
+
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.remove('open');
+    }
+
+    async function submitEditTransaction(e) {
+      e.preventDefault();
+      if (!APP_PIN) { openPinModal(); return; }
+
+      const rowIndex = Number(document.getElementById('editRowIndex').value);
+      const tanggal = document.getElementById('editTanggal').value;
+      const nominal = parseRupiahInput(document.getElementById('editNominal').value);
+      const jenis = document.getElementById('editJenis').value;
+      const kategori = document.getElementById('editKategori').value.trim();
+      const pelaksana = document.getElementById('editPelaksana').value;
+      const dompet = document.getElementById('editDompet').value;
+      const keterangan = document.getElementById('editKeterangan').value.trim();
+
+      if (nominal <= 0) { showToast('Nominal harus lebih dari Rp 0.'); return; }
+
+      const btn = document.getElementById('btnSaveEdit');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        const res = await fetch(APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'updateTransaction',
+            pin: APP_PIN,
+            rowIndex, tanggal, nominal, jenis, kategori, pelaksana, dompet, keterangan
+          })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          showToast('Perubahan transaksi berhasil disimpan!');
+          closeEditModal();
+          await loadData();
+        } else {
+          showToast(json.message || 'Gagal mengedit transaksi.');
+        }
+      } catch (err) {
+        showToast('Gagal mengirim perubahan ke Google Sheets.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Perubahan';
+      }
+    }
+
+    async function confirmDeleteTransaction(rowIndex, ket, nominal) {
+      if (!APP_PIN) { openPinModal(); return; }
+      const ok = confirm(`Yakin ingin menghapus transaksi ini?
+
+• Keterangan: ${ket}
+• Nominal: ${formatRp(nominal)}
+
+Data akan dihapus permanen dari Log_Transaksi.`);
+      if (!ok) return;
+
+      showToast('Menghapus transaksi...');
+      try {
+        const res = await fetch(APP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'deleteTransaction',
+            pin: APP_PIN,
+            rowIndex
+          })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          showToast('Transaksi berhasil dihapus!');
+          await loadData();
+        } else {
+          showToast(json.message || 'Gagal menghapus transaksi.');
+        }
+      } catch (err) {
+        showToast('Gagal menghubungi server untuk menghapus data.');
+      }
     }
 
     function renderMonthlyRecap() {
@@ -1363,7 +1546,7 @@
 
       const months = Object.keys(map).sort();
       let cum = 0;
-      const htmlRows = months.map(m => {
+      document.getElementById('monthlyRecapBody').innerHTML = months.map(m => {
         const d = map[m];
         const laba = d.in - d.out;
         cum += laba;
@@ -1376,43 +1559,110 @@
           <td class="num">${d.count}</td>
         </tr>`;
       }).reverse().join('');
-
-      document.getElementById('monthlyRecapBody').innerHTML = htmlRows;
     }
 
     // =========================================================================
-    // DATA PELANGGAN & TAMBAH PELANGGAN BARU
+    // DATA PELANGGAN: CEK BAYAR & MATRIKS PEMBAYARAN MUDAH DIBACA
     // =========================================================================
-    function renderCustomerTable() {
+    function populatePaymentCheckMonths() {
+      const sel = document.getElementById('cekBayarBulan');
+      if (!PERIOD_HEADERS.length) {
+        sel.innerHTML = '<option value="">-</option>';
+        return;
+      }
+      // Tampilkan dari periode terbaru ke terlama agar bulan berjalan mudah dipilih
+      const reversed = PERIOD_HEADERS.slice().reverse();
+      sel.innerHTML = reversed.map(p => `<option value="${p}">${formatMonthLabel(p)} (${p})</option>`).join('');
+    }
+
+    function renderPaymentCheck() {
+      const pKey = document.getElementById('cekBayarBulan').value;
+      if (!pKey || !ALL_CUSTOMERS.length) return;
+
+      const sudah = [];
+      const belum = [];
+
+      ALL_CUSTOMERS.forEach(c => {
+        const st = (c.payments && c.payments[pKey]) ? String(c.payments[pKey]).toUpperCase() : '-';
+        if (st === 'LUNAS' || st === 'GRATIS') {
+          sudah.push(`${c.nama} (${st === 'GRATIS' ? 'Gratis' : 'Lunas'})`);
+        } else if (st === 'BELUM BAYAR') {
+          belum.push(c.nama);
+        }
+      });
+
+      document.getElementById('cekBayarSummary').textContent = `Ringkasan status bulan ${formatMonthLabel(pKey)}`;
+      document.getElementById('countSudahBayar').textContent = sudah.length;
+      document.getElementById('countBelumBayar').textContent = belum.length;
+      document.getElementById('listSudahBayar').textContent = sudah.length ? sudah.join(', ') : 'Belum ada';
+      document.getElementById('listBelumBayar').textContent = belum.length ? belum.join(', ') : 'Tidak ada tunggakan di bulan ini';
+    }
+
+    function renderStatusPill(rawVal) {
+      const v = String(rawVal || '-').trim();
+      const u = v.toUpperCase();
+      if (!v || v === '-') return `<span class="pill-dash">-</span>`;
+      if (u.includes('LUNAS')) return `<span class="pill pill-lunas">LUNAS</span>`;
+      if (u.includes('BELUM')) return `<span class="pill pill-belum">BELUM</span>`;
+      if (u.includes('GRATIS')) return `<span class="pill pill-gratis">GRATIS</span>`;
+      if (u.includes('CUTI')) return `<span class="pill pill-cuti">CUTI</span>`;
+      if (u.includes('PUTUS')) return `<span class="pill pill-putus">PUTUS</span>`;
+      return `<span class="pill pill-dash">${v}</span>`;
+    }
+
+    function renderCustomerMatrix() {
       const q = document.getElementById('custSearch').value.toLowerCase().trim();
-      const filtered = ALL_CUSTOMERS.filter(c =>
-        !q || c.id.toLowerCase().includes(q) || c.nama.toLowerCase().includes(q) || c.penagih.toLowerCase().includes(q)
-      );
+      const statusFilter = document.getElementById('custStatusFilter').value;
+
+      const filtered = ALL_CUSTOMERS.filter(c => {
+        const stLower = c.status.toLowerCase();
+        if (statusFilter === 'Aktif' && (!stLower.includes('aktif') || stLower.includes('non'))) return false;
+        if (statusFilter === 'Isolir' && stLower.includes('aktif') && !stLower.includes('non')) return false;
+        if (q && !(c.id.toLowerCase().includes(q) || c.nama.toLowerCase().includes(q) || c.penagih.toLowerCase().includes(q))) return false;
+        return true;
+      });
 
       document.getElementById('custTotalCount').textContent = filtered.length;
-      document.getElementById('customerTableBody').innerHTML = filtered.map(c => {
+
+      // Render Header Matriks Bulan
+      const headHtml = `
+        <th>ID</th>
+        <th>Pelanggan</th>
+        <th>Status</th>
+        <th class="num">Tarif</th>
+        ${PERIOD_HEADERS.map(p => `<th class="center">${p}</th>`).join('')}
+        <th class="num">Total Bayar</th>
+        <th>Catatan</th>
+      `;
+      document.getElementById('matrixHeadRow').innerHTML = headHtml;
+
+      document.getElementById('matrixTableBody').innerHTML = filtered.map(c => {
         const isAktif = c.status.toLowerCase().includes('aktif') && !c.status.toLowerCase().includes('non');
+        const cellsHtml = PERIOD_HEADERS.map(p => {
+          const val = c.payments ? c.payments[p] : '-';
+          return `<td class="center">${renderStatusPill(val)}</td>`;
+        }).join('');
+
         return `<tr>
           <td><strong>${c.id}</strong></td>
-          <td>${c.nama}</td>
+          <td><strong>${c.nama}</strong><div style="font-size:11px; color:var(--muted);">Penagih: ${c.penagih}</div></td>
           <td><span class="badge ${isAktif ? 'badge-green' : 'badge-red'}">${c.status}</span></td>
           <td class="num">${formatRp(c.tarif)}</td>
-          <td>${c.penagih}</td>
+          ${cellsHtml}
+          <td class="num" style="color:var(--success);">${formatRp(c.totalDibayar)}</td>
+          <td style="font-size:12px; color:var(--muted); min-width:170px;">${c.catatan || '-'}</td>
         </tr>`;
-      }).join('');
+      }).join('') || `<tr><td colspan="${5 + PERIOD_HEADERS.length}" style="text-align:center; color:var(--muted);">Tidak ada data pelanggan.</td></tr>`;
     }
 
     async function submitNewCustomer(e) {
       e.preventDefault();
-      if (!APP_URL || !APP_PIN) {
-        openConfigModal();
-        return;
-      }
+      if (!APP_PIN) { openPinModal(); return; }
+
       const nama = document.getElementById('custNama').value.trim();
       const tarif = parseRupiahInput(document.getElementById('custTarif').value);
       const penagih = document.getElementById('custPenagih').value;
       const catatan = document.getElementById('custCatatan').value.trim();
-
       if (!nama) return;
 
       const btn = document.getElementById('btnSubmitCust');
@@ -1426,11 +1676,7 @@
           body: JSON.stringify({
             action: 'addCustomer',
             pin: APP_PIN,
-            nama,
-            tarif,
-            penagih,
-            status: 'Aktif',
-            catatan
+            nama, tarif, penagih, status: 'Aktif', catatan
           })
         });
         const json = await res.json();
