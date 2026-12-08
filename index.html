@@ -1029,8 +1029,14 @@
 
       try {
         const reqUrl = `${APP_URL}?action=getDashboardData&pin=${encodeURIComponent(APP_PIN)}`;
-        const res = await fetch(reqUrl);
-        const json = await res.json();
+        const res = await fetch(reqUrl, { redirect: 'follow' });
+        const rawText = await res.text();
+        let json;
+        try {
+          json = JSON.parse(rawText);
+        } catch (parseErr) {
+          throw new Error('Respon Apps Script bukan JSON valid. Pastikan deploy Web App aksesnya "Anyone" (Siapa saja).');
+        }
 
         if (json.status !== 'success') {
           statusEl.textContent = json.message || 'Gagal autentikasi PIN';
@@ -1054,8 +1060,9 @@
 
         statusEl.textContent = `Tersinkron (${ALL_TX.length} transaksi • ${json.data.updatedAt})`;
       } catch (err) {
-        statusEl.textContent = 'Gagal terhubung ke Google Apps Script';
-        showToast('Gagal memuat data. Periksa koneksi internet atau deploy Web App.');
+        const msg = err && err.message ? err.message : 'Gagal terhubung ke Google Apps Script';
+        statusEl.textContent = 'Error: ' + msg;
+        showToast(msg);
       }
     }
 
@@ -1432,8 +1439,8 @@
     }
 
     function escapeJs(str) {
-  return String(str || '').split('\\').join('\\\\').split("'").join("\\'");
-}
+      return String(str || '').split('\').join('\\').split("'").join("\'");
+    }
 
     function openEditModal(rowIndex) {
       const tx = ALL_TX.find(x => x.rowIndex === rowIndex);
