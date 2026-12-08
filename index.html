@@ -1029,7 +1029,14 @@
 
       try {
         const reqUrl = `${APP_URL}?action=getDashboardData&pin=${encodeURIComponent(APP_PIN)}`;
-        const res = await fetch(reqUrl, { redirect: 'follow' });
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        let res;
+        try {
+          res = await fetch(reqUrl, { redirect: 'follow', signal: controller.signal });
+        } finally {
+          clearTimeout(timer);
+        }
         const rawText = await res.text();
         let json;
         try {
@@ -1439,7 +1446,20 @@
     }
 
     function escapeJs(str) {
-      return String(str || '').split('\').join('\\').split("'").join("\'");
+      var BS = String.fromCharCode(92);
+      var SQ = String.fromCharCode(39);
+      var s = String(str || '');
+      var out = '';
+      for (var i = 0; i < s.length; i++) {
+        var code = s.charCodeAt(i);
+        var ch = s.charAt(i);
+        if (ch === BS) out += BS + BS;
+        else if (ch === SQ) out += BS + SQ;
+        else if (code === 10) out += BS + 'n';
+        else if (code === 13) out += '';
+        else out += ch;
+      }
+      return out;
     }
 
     function openEditModal(rowIndex) {
