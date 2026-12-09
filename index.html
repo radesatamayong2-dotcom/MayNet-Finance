@@ -182,9 +182,77 @@
     }
 
     /* Tables */
-    .table-wrap { overflow-x: auto; }
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .matrix-scroll-box {
+      position: relative;
+      max-height: 68vh;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+    .matrix-scroll-box table {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    .matrix-scroll-box thead th {
+      position: sticky;
+      top: 0;
+      z-index: 6;
+      background: #f8fafc;
+      box-shadow: inset 0 -1px 0 var(--border);
+    }
+    .matrix-scroll-box thead th.sticky-col-id,
+    .matrix-scroll-box thead th.sticky-col-cust {
+      z-index: 12;
+      background: #f8fafc;
+    }
+    .matrix-scroll-box tbody td.sticky-col-id,
+    .matrix-scroll-box tbody td.sticky-col-cust {
+      z-index: 4;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th, td { padding: 9px 11px; border-bottom: 1px solid var(--border); text-align: left; }
+    .sticky-col-id {
+      position: sticky;
+      left: 0;
+      background: #fff;
+      z-index: 2;
+      min-width: 78px;
+      white-space: nowrap;
+      box-shadow: 1px 0 0 var(--border);
+    }
+    th.sticky-col-id {
+      background: #f8fafc;
+      z-index: 3;
+    }
+    .sticky-col-cust {
+      position: sticky;
+      left: 78px;
+      background: #fff;
+      z-index: 2;
+      min-width: 128px;
+      box-shadow: 2px 0 6px rgba(15, 23, 42, 0.06);
+    }
+    th.sticky-col-cust {
+      background: #f8fafc;
+      z-index: 3;
+    }
+    @media (max-width: 680px) {
+      .card { padding: 14px 12px; }
+      table { font-size: 12px; }
+      th, td { padding: 8px 8px; }
+      .sticky-col-id { left: 0; min-width: 68px; }
+      .sticky-col-cust { left: 68px; min-width: 105px; max-width: 120px; }
+    }
     th {
       background: #f8fafc;
       color: var(--muted);
@@ -763,7 +831,7 @@
             <input type="text" id="custSearch" placeholder="Cari ID / nama pelanggan..." oninput="renderCustomerMatrix()" style="max-width: 210px;" />
           </div>
         </div>
-        <div class="table-wrap">
+        <div class="matrix-scroll-box" id="matrixScrollBox">
           <table>
             <thead>
               <tr id="matrixHeadRow">
@@ -916,7 +984,7 @@
     // =========================================================================
     // KONFIGURASI UTAMA (URL APPS SCRIPT TERTANAM AGAR TIDAK PERLU INPUT ULANG)
     // =========================================================================
-    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzBKDGvPg023jAVrpVnyS6vO4mIQZiHhYrpb2QGZfa2VgLF33YXRAaGZ87OgjCvP3Z6/exec';
+    const DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzfT7rVQ3xkDb64li7MtERNZiO9E8x5dTxFcE5sh-2xdzMWldTM5-fDdZBl09EqpZxm/exec';
 
     let APP_URL = DEFAULT_SCRIPT_URL;
     localStorage.setItem('meynet_api_url', APP_URL);
@@ -1009,6 +1077,88 @@
       return Number(String(val || '0').replace(/[^0-9]/g, '')) || 0;
     }
 
+
+    const INDO_MONTHS_LIST = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+
+    function normalizeMonthNameId(rawName) {
+      const k = String(rawName || '').trim().toLowerCase();
+      const map = {
+        'jan': 'Januari', 'januari': 'Januari', 'january': 'Januari',
+        'feb': 'Februari', 'februari': 'Februari', 'february': 'Februari',
+        'mar': 'Maret', 'maret': 'Maret', 'march': 'Maret',
+        'apr': 'April', 'april': 'April',
+        'mei': 'Mei', 'may': 'Mei',
+        'jun': 'Juni', 'juni': 'Juni', 'june': 'Juni',
+        'jul': 'Juli', 'juli': 'Juli', 'july': 'Juli',
+        'agu': 'Agustus', 'ags': 'Agustus', 'agustus': 'Agustus', 'aug': 'Agustus', 'august': 'Agustus',
+        'sep': 'September', 'sept': 'September', 'september': 'September',
+        'okt': 'Oktober', 'oktober': 'Oktober', 'oct': 'Oktober', 'october': 'Oktober',
+        'nov': 'November', 'nop': 'November', 'november': 'November',
+        'des': 'Desember', 'dec': 'Desember', 'desember': 'Desember', 'december': 'Desember'
+      };
+      return map[k] || '';
+    }
+
+    function formatBulanDisplay(rawLabel) {
+      let s = String(rawLabel || '').trim();
+      if (!s) return '-';
+
+      // Bersihkan awalan seperti "Periode ", "Bulan ", atau "Bulan 1 - " / "Bulan 1:"
+      s = s.replace(/^periode\s+/i, '').trim();
+      s = s.replace(/^bulan\s+/i, '').trim();
+
+      // Jika ada pola seperti "1 - Juni 2025" atau "01: Mei 2025", ambil bagian nama bulan + tahun
+      const prefixNumMatch = s.match(/^\d{1,2}\s*[-:|/]\s*(.+)$/);
+      if (prefixNumMatch) {
+        s = prefixNumMatch[1].trim();
+      }
+
+      // Cocokkan "<NamaBulan> <YYYY>" atau "<NamaBulan> <YY>"
+      const nameYearMatch = s.match(/^([A-Za-z]+)[\s\-_/]+(\d{2,4})$/);
+      if (nameYearMatch) {
+        const mName = normalizeMonthNameId(nameYearMatch[1]);
+        if (mName) {
+          let yr = nameYearMatch[2];
+          if (yr.length === 2) yr = '20' + yr;
+          return mName + ' ' + yr;
+        }
+      }
+
+      // Cocokkan "YYYY-MM" atau "YYYY/MM"
+      const ymMatch = s.match(/^(\d{4})[-/](\d{1,2})$/);
+      if (ymMatch) {
+        const mIdx = parseInt(ymMatch[2], 10) - 1;
+        if (INDO_MONTHS_LIST[mIdx]) {
+          return INDO_MONTHS_LIST[mIdx] + ' ' + ymMatch[1];
+        }
+      }
+
+      // Cocokkan "MM-YYYY" atau "MM/YYYY"
+      const myMatch = s.match(/^(\d{1,2})[-/](\d{4})$/);
+      if (myMatch) {
+        const mIdx = parseInt(myMatch[1], 10) - 1;
+        if (INDO_MONTHS_LIST[mIdx]) {
+          return INDO_MONTHS_LIST[mIdx] + ' ' + myMatch[2];
+        }
+      }
+
+      // Jika murni angka "1".."12" tanpa tahun, anggap sebagai indeks bulan (1 = Mei 2025 jika tidak ada tahun)
+      if (/^\d{1,2}$/.test(s)) {
+        const n = parseInt(s, 10);
+        if (n >= 1 && n <= 12) {
+          const baseIdx = 4 + (n - 1); // 1 -> Mei 2025
+          const yr = 2025 + Math.floor(baseIdx / 12);
+          const mName = INDO_MONTHS_LIST[baseIdx % 12];
+          return mName + ' ' + yr;
+        }
+      }
+
+      return s;
+    }
+
     function formatMonthLabel(ym) {
       const clean = String(ym || '').slice(0, 7);
       const [y, m] = clean.split('-');
@@ -1084,14 +1234,35 @@
       }
     }
 
+    function getTxMonthKey(t) {
+      if (t && t.bulan && /^\d{4}-\d{2}/.test(String(t.bulan))) {
+        return String(t.bulan).slice(0, 7);
+      }
+      // Jika keterangan mengandung nama bulan & tahun (mis. "Tagihan Januari 2027 - A2")
+      const ket = String((t && t.keterangan) || '');
+      const monthRegex = new RegExp('\\b(' + MONTH_NAMES_ID.join('|') + ')\\s+(\\d{4})\\b', 'i');
+      const mMatch = ket.match(monthRegex);
+      if (mMatch) {
+        const mIdx = MONTH_NAMES_ID.findIndex(m => m.toLowerCase() === mMatch[1].toLowerCase());
+        if (mIdx >= 0) {
+          return `${mMatch[2]}-${String(mIdx + 1).padStart(2, '0')}`;
+        }
+      }
+      if (t && t.timestamp && /^\d{4}-\d{2}/.test(String(t.timestamp))) {
+        return String(t.timestamp).slice(0, 7);
+      }
+      return '';
+    }
+
     function populateFilterDropdowns() {
       const monthsSet = new Set();
       const yearsSet = new Set();
 
       ALL_TX.forEach(t => {
-        if (t.bulan && t.bulan.length >= 7) {
-          monthsSet.add(t.bulan.slice(0, 7));
-          yearsSet.add(t.bulan.slice(0, 4));
+        const mk = getTxMonthKey(t);
+        if (mk && mk.length >= 7) {
+          monthsSet.add(mk.slice(0, 7));
+          yearsSet.add(mk.slice(0, 4));
         }
       });
 
@@ -1102,10 +1273,20 @@
       const detMonth = document.getElementById('detMonth');
       const sumYear = document.getElementById('sumYear');
 
-      sumMonth.innerHTML = months.map(m => `<option value="${m}">${formatMonthLabel(m)}</option>`).join('');
+      sumMonth.innerHTML = months.map(m => `<option value="${m}">${formatBulanDisplay(formatMonthLabel(m))}</option>`).join('');
+      if (months.length && !sumMonth.value) sumMonth.value = months[0];
       detMonth.innerHTML = `<option value="ALL">Semua Bulan (${months.length})</option>` +
-        months.map(m => `<option value="${m}">${formatMonthLabel(m)}</option>`).join('');
+        months.map(m => `<option value="${m}">${formatBulanDisplay(formatMonthLabel(m))}</option>`).join('');
       sumYear.innerHTML = years.map(y => `<option value="${y}">Tahun ${y}</option>`).join('');
+
+      const defaultPelaksana = ['Mayong', 'Capik', 'Mangil', 'Teknisi / Lainnya'];
+      const pelaksanaSet = new Set(defaultPelaksana);
+      ALL_TX.forEach(t => { if (t.pelaksana) pelaksanaSet.add(t.pelaksana); });
+      const detPel = document.getElementById('detPelaksana');
+      const curPel = detPel.value || 'ALL';
+      detPel.innerHTML = `<option value="ALL">Semua Pelaksana</option>` +
+        Array.from(pelaksanaSet).map(p => `<option value="${p}">${p}</option>`).join('');
+      detPel.value = curPel;
     }
 
     function populateCustomerDropdown() {
@@ -1149,10 +1330,10 @@
 
       let filtered = ALL_TX;
       if (mode === 'month' && selMonth) {
-        filtered = ALL_TX.filter(t => t.bulan === selMonth);
+        filtered = ALL_TX.filter(t => getTxMonthKey(t) === selMonth);
         document.getElementById('summaryScopeLabel').textContent = 'Periode Terpilih: ' + formatMonthLabel(selMonth);
       } else if (mode === 'year' && selYear) {
-        filtered = ALL_TX.filter(t => t.bulan && t.bulan.startsWith(selYear));
+        filtered = ALL_TX.filter(t => { const mk = getTxMonthKey(t); return mk && mk.startsWith(selYear); });
         document.getElementById('summaryScopeLabel').textContent = 'Periode Terpilih: Tahun ' + selYear;
       } else {
         document.getElementById('summaryScopeLabel').textContent = 'Menampilkan seluruh akumulasi transaksi';
@@ -1177,6 +1358,11 @@
         'Pegangan Capik': { masuk: 0, keluar: 0 },
         'Pegangan Mangil': { masuk: 0, keluar: 0 }
       };
+      ALL_TX.forEach(t => {
+        if (t.dompet && !wallets[t.dompet]) {
+          wallets[t.dompet] = { masuk: 0, keluar: 0 };
+        }
+      });
 
       let totalPemasukanAll = 0, totalPengeluaranAll = 0;
       const wdByOwner = { Mayong: 0, Capik: 0, Mangil: 0 };
@@ -1248,10 +1434,11 @@
     function renderTrendChart() {
       const map = {};
       ALL_TX.forEach(t => {
-        if (!t.bulan) return;
-        if (!map[t.bulan]) map[t.bulan] = { in: 0, out: 0 };
-        if (t.jenis === 'Pemasukan (Tagihan Pelanggan)') map[t.bulan].in += t.nominal;
-        if (t.jenis === 'Pengeluaran Operasional') map[t.bulan].out += t.nominal;
+        const mk = getTxMonthKey(t);
+        if (!mk) return;
+        if (!map[mk]) map[mk] = { in: 0, out: 0 };
+        if (t.jenis === 'Pemasukan (Tagihan Pelanggan)') map[mk].in += t.nominal;
+        if (t.jenis === 'Pengeluaran Operasional') map[mk].out += t.nominal;
       });
 
       const labels = Object.keys(map).sort();
@@ -1383,9 +1570,12 @@
       }
 
       const btn = document.getElementById('btnSubmitTx');
+      if (btn.dataset.submitting === '1') return;
+      btn.dataset.submitting = '1';
       btn.disabled = true;
       const oldText = btn.textContent;
       btn.textContent = 'Menyimpan ke Google Sheets...';
+      const requestId = 'TX-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
 
       try {
         const res = await fetch(APP_URL, {
@@ -1394,6 +1584,7 @@
           body: JSON.stringify({
             action: 'addTransaction',
             pin: APP_PIN,
+            requestId,
             jenis, nominal, dompet, pelaksana, kategori, keterangan, tanggal
           })
         });
@@ -1409,6 +1600,7 @@
       } catch (err) {
         showToast('Gagal mengirim data ke Google Sheets.');
       } finally {
+        delete btn.dataset.submitting;
         btn.disabled = false;
         btn.textContent = oldText;
       }
@@ -1424,7 +1616,7 @@
       const q = document.getElementById('detSearch').value.toLowerCase().trim();
 
       const rows = ALL_TX.slice().reverse().filter(t => {
-        if (m !== 'ALL' && t.bulan !== m) return false;
+        if (m !== 'ALL' && getTxMonthKey(t) !== m) return false;
         if (j !== 'ALL' && t.jenis !== j) return false;
         if (p !== 'ALL' && t.pelaksana !== p) return false;
         if (q && !(t.keterangan.toLowerCase().includes(q) || t.kategori.toLowerCase().includes(q))) return false;
@@ -1575,11 +1767,12 @@ Data akan dihapus permanen dari Log_Transaksi.`);
     function renderMonthlyRecap() {
       const map = {};
       ALL_TX.forEach(t => {
-        if (!t.bulan) return;
-        if (!map[t.bulan]) map[t.bulan] = { in: 0, out: 0, count: 0 };
-        map[t.bulan].count += 1;
-        if (t.jenis === 'Pemasukan (Tagihan Pelanggan)') map[t.bulan].in += t.nominal;
-        if (t.jenis === 'Pengeluaran Operasional') map[t.bulan].out += t.nominal;
+        const mk = getTxMonthKey(t);
+        if (!mk) return;
+        if (!map[mk]) map[mk] = { in: 0, out: 0, count: 0 };
+        map[mk].count += 1;
+        if (t.jenis === 'Pemasukan (Tagihan Pelanggan)') map[mk].in += t.nominal;
+        if (t.jenis === 'Pengeluaran Operasional') map[mk].out += t.nominal;
       });
 
       const months = Object.keys(map).sort();
@@ -1589,7 +1782,7 @@ Data akan dihapus permanen dari Log_Transaksi.`);
         const laba = d.in - d.out;
         cum += laba;
         return `<tr>
-          <td><strong>${formatMonthLabel(m)}</strong> <span style="color:var(--muted); font-size:11px;">(${m})</span></td>
+          <td><strong>${formatBulanDisplay(formatMonthLabel(m))}</strong> <span style="color:var(--muted); font-size:11px;">(${m})</span></td>
           <td class="num" style="color:var(--success);">${formatRp(d.in)}</td>
           <td class="num" style="color:var(--danger);">${formatRp(d.out)}</td>
           <td class="num" style="color:${laba < 0 ? 'var(--danger)' : 'var(--text)'};">${formatRp(laba)}</td>
@@ -1600,59 +1793,153 @@ Data akan dihapus permanen dari Log_Transaksi.`);
     }
 
     // =========================================================================
-    // NORMALISASI DATA PELANGGAN & HEADER PERIODE DARI SHEET
+    // NORMALISASI DATA PELANGGAN & HEADER PERIODE DARI SHEET (MURNI DARI SHEET)
     // =========================================================================
     let CLEAN_CUSTOMERS = [];
-    let CLEAN_PERIODS = []; // [{ key: 'TOTAL PELANGGAN TERDAFTAR', label: 'Mei 2025', rawDate: '...' }, ...]
+    let CLEAN_PERIODS = []; // [{ key: '<header persis di sheet>', label: '<label di sheet>' }, ...]
 
-    function parseSheetPeriodLabel(rawHeader, dateRowObj, periodIdx) {
-      // Urutan periode Mey Net dimulai dari Mei 2025 (index 0 = Mei 2025)
-      if (typeof periodIdx === 'number' && periodIdx >= 0) {
-        const baseYear = 2025;
-        const baseMonthIndex = 4; // 0-indexed: Mei = 4
-        const totalMonths = baseYear * 12 + baseMonthIndex + periodIdx;
-        const yr = Math.floor(totalMonths / 12);
-        const mo = totalMonths % 12;
-        return `${MONTH_NAMES_ID[mo]} ${yr}`;
+    function buildResolvedPeriodLabel(rawHeader, periodIndexZeroBased) {
+      const h = String(rawHeader || '').trim();
+      if (!h) return '-';
+      const formatted = formatBulanDisplay(h);
+      // Jika label sudah menghasilkan nama bulan + tahun (mis. "Mei 2025", "Juni 2026"), pakai langsung
+      const hasMonthAndYear = new RegExp('\\b(' + INDO_MONTHS_LIST.join('|') + ')\\s+\\d{4}\\b', 'i').test(formatted);
+      if (hasMonthAndYear) {
+        return formatted;
       }
+      // Jika header berbentuk "Periode N", petakan N -> Mei 2025 + (N-1) bulan agar tidak kaku hanya "Periode N"
+      const pMatch = h.match(/^periode\s*(\d+)$/i);
+      if (pMatch) {
+        const pNum = Math.max(1, parseInt(pMatch[1], 10));
+        const baseIdx = 4 + (pNum - 1); // 1 = Mei 2025
+        const yr = 2025 + Math.floor(baseIdx / 12);
+        const mName = INDO_MONTHS_LIST[baseIdx % 12];
+        return `${mName} ${yr}`;
+      }
+      return formatted || h;
+    }
 
-      return String(rawHeader || '').trim();
+    function parsePeriodToYearMonth(rawKey, resolvedLabel) {
+      const candidates = [String(rawKey || '').trim(), String(resolvedLabel || '').trim()];
+      for (const s of candidates) {
+        const ym = s.match(/^(\d{4})[-/](\d{1,2})$/);
+        if (ym) return { y: parseInt(ym[1], 10), m: parseInt(ym[2], 10) };
+
+        const ymd = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        if (ymd) return { y: parseInt(ymd[1], 10), m: parseInt(ymd[2], 10) };
+
+        const mMatch = s.match(new RegExp('\\b(' + INDO_MONTHS_LIST.join('|') + ')\\s+(\\d{2,4})\\b', 'i'));
+        if (mMatch) {
+          const mIdx = INDO_MONTHS_LIST.findIndex(x => x.toLowerCase() === mMatch[1].toLowerCase());
+          let yr = parseInt(mMatch[2], 10);
+          if (yr < 100) yr += 2000;
+          if (mIdx >= 0) return { y: yr, m: mIdx + 1 };
+        }
+      }
+      return null;
     }
 
     function normalizeCustomerDataset() {
-      // Baris header yang ikut terbaca sebagai data pelanggan di Apps Script:
-      // 1) id === 'INFORMASI & TARIF PELANGGAN'
-      // 2) id === 'ID Pelanggan' (berisi tanggal periode asli di kolomnya!)
-      const dateHeaderRow = ALL_CUSTOMERS.find(c =>
-        String(c.id || '').trim().toUpperCase() === 'ID PELANGGAN' ||
-        String(c.nama || '').trim().toUpperCase() === 'NAMA PELANGGAN'
-      );
-
-      // Filter hanya baris pelanggan valid (yang punya ID seperti MN-001 atau bukan baris judul)
-      CLEAN_CUSTOMERS = ALL_CUSTOMERS.filter(c => {
-        const idUp = String(c.id || '').trim().toUpperCase();
-        const namaUp = String(c.nama || '').trim().toUpperCase();
-        if (!idUp) return false;
-        if (idUp.includes('INFORMASI') || idUp === 'ID PELANGGAN' || namaUp === 'NAMA PELANGGAN') return false;
+      CLEAN_CUSTOMERS = (ALL_CUSTOMERS || []).filter(c => {
+        const idStr = String(c.id || '').trim();
+        const namaStr = String(c.nama || '').trim();
+        const idUp = idStr.toUpperCase();
+        const namaUp = namaStr.toUpperCase();
+        if (!idStr && !namaStr) return false;
+        if (
+          idUp.includes('INFORMASI') ||
+          idUp.includes('TARIF') ||
+          idUp === 'ID PELANGGAN' ||
+          idUp === 'ID' ||
+          idUp.startsWith('TOTAL') ||
+          namaUp.includes('NAMA PELANGGAN') ||
+          namaUp.includes('INFORMASI') ||
+          namaUp.startsWith('TOTAL')
+        ) {
+          return false;
+        }
         return true;
       });
 
-      // Filter kolom periode yang valid (buang kolom rekap seperti "TOTAL PEMBAYARAN" / "ESTIMASI OMZET")
-      CLEAN_PERIODS = (PERIOD_HEADERS || [])
+      const rawHeaders = (PERIOD_HEADERS && PERIOD_HEADERS.length)
+        ? PERIOD_HEADERS
+        : (() => {
+            const keySet = new Set();
+            CLEAN_CUSTOMERS.forEach(c => {
+              if (c && c.payments && typeof c.payments === 'object') {
+                Object.keys(c.payments).forEach(k => keySet.add(k));
+              }
+            });
+            return Array.from(keySet);
+          })();
+
+      CLEAN_PERIODS = rawHeaders
+        .map(h => String(h || '').trim())
         .filter(h => {
-          const up = String(h || '').trim().toUpperCase();
-          if (!up) return false;
-          if (up.includes('TOTAL PEMBAYARAN') || up.includes('ESTIMASI OMZET') || up.includes('JUMLAH')) return false;
-          return true;
+          if (!h) return false;
+          const up = h.toUpperCase();
+          if (/^[\d.,]+$/.test(h)) return false;
+          if (up.includes('PELANGGAN') || up.includes('TOTAL') || up.includes('OMZET') || up.includes('INFORMASI') || up.includes('MATRIKS') || up.includes('TAHUN 20') || up.includes('REKAPITULASI')) return false;
+          if (/^\d{4}[-/]\d{1,2}([-/]\d{1,2})?$/.test(h)) return true;
+          const resolved = buildResolvedPeriodLabel(h, 0);
+          return new RegExp('^(' + INDO_MONTHS_LIST.join('|') + ')\\s+\\d{4}$', 'i').test(resolved);
         })
-        .map((h, idx) => {
-          const label = parseSheetPeriodLabel(h, dateHeaderRow, idx);
-          return { key: h, label };
-        });
+        .map((h, idx) => ({
+          key: h,
+          label: buildResolvedPeriodLabel(h, idx)
+        }));
+
+      const startYM = { y: 2025, m: 5 }; // Mei 2025
+      const nowDate = new Date();
+      let maxYM = { y: 2027, m: 1 }; // Minimal sampai Januari 2027
+      if (nowDate.getFullYear() > maxYM.y || (nowDate.getFullYear() === maxYM.y && (nowDate.getMonth() + 1) > maxYM.m)) {
+        maxYM = { y: nowDate.getFullYear(), m: nowDate.getMonth() + 1 };
+      }
+
+      CLEAN_PERIODS.forEach(p => {
+        const parsed = parsePeriodToYearMonth(p.key, p.label);
+        if (parsed && (parsed.y > maxYM.y || (parsed.y === maxYM.y && parsed.m > maxYM.m))) {
+          maxYM = { y: parsed.y, m: parsed.m };
+        }
+      });
+
+      const existingYMSet = new Set();
+      CLEAN_PERIODS.forEach(p => {
+        const parsed = parsePeriodToYearMonth(p.key, p.label);
+        if (parsed) {
+          existingYMSet.add(`${parsed.y}-${String(parsed.m).padStart(2, '0')}`);
+        }
+      });
+
+      let curY = startYM.y;
+      let curM = startYM.m;
+      while (curY < maxYM.y || (curY === maxYM.y && curM <= maxYM.m)) {
+        const ymKey = `${curY}-${String(curM).padStart(2, '0')}`;
+        if (!existingYMSet.has(ymKey)) {
+          const labelStr = `${INDO_MONTHS_LIST[curM - 1]} ${curY}`;
+          CLEAN_PERIODS.push({ key: ymKey, label: labelStr });
+          existingYMSet.add(ymKey);
+        }
+        curM++;
+        if (curM > 12) {
+          curM = 1;
+          curY++;
+        }
+      }
+
+      CLEAN_PERIODS.sort((a, b) => {
+        const pa = parsePeriodToYearMonth(a.key, a.label);
+        const pb = parsePeriodToYearMonth(b.key, b.label);
+        if (pa && pb) {
+          if (pa.y !== pb.y) return pa.y - pb.y;
+          return pa.m - pb.m;
+        }
+        return 0;
+      });
     }
 
     // =========================================================================
-    // DATA PELANGGAN: CEK BAYAR & MATRIKS PEMBAYARAN MUDAH DIBACA
+    // DATA PELANGGAN: CEK BAYAR & MATRIKS PEMBAYARAN (SINKRON LANGSUNG SHEET)
     // =========================================================================
     function populatePaymentCheckMonths() {
       normalizeCustomerDataset();
@@ -1661,9 +1948,73 @@ Data akan dihapus permanen dari Log_Transaksi.`);
         sel.innerHTML = '<option value="">-</option>';
         return;
       }
-      // Urutkan dari periode terbaru ke terlama
       const reversed = CLEAN_PERIODS.slice().reverse();
-      sel.innerHTML = reversed.map(p => `<option value="${p.key}">${p.label}</option>`).join('');
+      sel.innerHTML = reversed.map(p => `<option value="${p.key}">${formatBulanDisplay(p.label)}</option>`).join('');
+    }
+
+    function getRawSheetCellStatus(customer, periodKey, periodLabel) {
+      if (!customer || !periodKey) return '-';
+      const payObj = customer.payments || {};
+      let val = payObj[periodKey];
+      const targetYM = parsePeriodToYearMonth(periodKey, periodLabel);
+      const targetYmStr = targetYM ? `${targetYM.y}-${String(targetYM.m).padStart(2, '0')}` : '';
+
+      if (val === undefined) {
+        const target = String(periodKey).trim().toLowerCase();
+        const foundKey = Object.keys(payObj).find(k => String(k).trim().toLowerCase() === target);
+        if (foundKey !== undefined) val = payObj[foundKey];
+      }
+      if ((val === undefined || String(val).trim() === '') && periodLabel) {
+        const lblTarget = String(periodLabel).trim().toLowerCase();
+        const foundLbl = Object.keys(payObj).find(k => String(k).trim().toLowerCase() === lblTarget);
+        if (foundLbl !== undefined) val = payObj[foundLbl];
+      }
+      if ((val === undefined || String(val).trim() === '') && targetYmStr) {
+        const foundYmKey = Object.keys(payObj).find(k => {
+          const p = parsePeriodToYearMonth(k, buildResolvedPeriodLabel(k, 0));
+          return p && `${p.y}-${String(p.m).padStart(2, '0')}` === targetYmStr;
+        });
+        if (foundYmKey !== undefined) val = payObj[foundYmKey];
+      }
+      const str = val === undefined || val === null ? '' : String(val).trim();
+      if (str !== '' && str !== '-') return str;
+
+      // Fallback cek transaksi di Log_Transaksi jika kolom bulan di Database_Pelanggan belum terisi
+      const parsed = (function() {
+        const candidates = [String(periodKey || '').trim(), String(periodLabel || '').trim()];
+        for (const s of candidates) {
+          const ym = s.match(/^(\d{4})[-/](\d{1,2})$/);
+          if (ym) return `${ym[1]}-${String(parseInt(ym[2], 10)).padStart(2, '0')}`;
+          const mMatch = s.match(new RegExp('\\b(' + INDO_MONTHS_LIST.join('|') + ')\\s+(\\d{2,4})\\b', 'i'));
+          if (mMatch) {
+            const mIdx = INDO_MONTHS_LIST.findIndex(x => x.toLowerCase() === mMatch[1].toLowerCase());
+            let yr = parseInt(mMatch[2], 10);
+            if (yr < 100) yr += 2000;
+            if (mIdx >= 0) return `${yr}-${String(mIdx + 1).padStart(2, '0')}`;
+          }
+        }
+        return '';
+      })();
+
+      if (parsed && Array.isArray(ALL_TX) && ALL_TX.length) {
+        const idUp = String(customer.id || '').trim().toUpperCase();
+        const namaUp = String(customer.nama || '').trim().toUpperCase();
+        const matched = ALL_TX.some(t => {
+          const jenis = String(t.jenis || '').toUpperCase();
+          if (!jenis.includes('PEMASUKAN')) return false;
+          const mk = String(getTxMonthKey(t) || '').slice(0, 7);
+          if (mk !== parsed) return false;
+          const ketUp = String(t.keterangan || '').toUpperCase();
+          const escId = idUp.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const escNama = namaUp.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const idMatch = idUp && new RegExp('(^|[^A-Z0-9])' + escId + '([^A-Z0-9]|$)').test(ketUp);
+          const namaMatch = namaUp && new RegExp('(^|[^A-Z0-9])' + escNama + '([^A-Z0-9]|$)').test(ketUp);
+          return idMatch || namaMatch;
+        });
+        if (matched) return 'LUNAS';
+      }
+
+      return str === '' ? '-' : str;
     }
 
     function renderPaymentCheck() {
@@ -1675,32 +2026,39 @@ Data akan dihapus permanen dari Log_Transaksi.`);
 
       const sudah = [];
       const belum = [];
+      const lainnya = [];
 
       CLEAN_CUSTOMERS.forEach(c => {
-        const st = (c.payments && c.payments[pKey]) ? String(c.payments[pKey]).trim().toUpperCase() : '-';
-        if (st.includes('LUNAS') || st.includes('GRATIS')) {
-          sudah.push(`${c.nama} (${st.includes('GRATIS') ? 'Gratis' : 'Lunas'})`);
-        } else if (st.includes('BELUM')) {
-          belum.push(c.nama);
+        const rawSt = getRawSheetCellStatus(c, pKey, periodLabel);
+        const up = rawSt.toUpperCase();
+        if (up.includes('LUNAS')) {
+          sudah.push(`${c.nama} (LUNAS)`);
+        } else if (up.includes('GRATIS')) {
+          sudah.push(`${c.nama} (GRATIS)`);
+        } else if (up.includes('BELUM')) {
+          belum.push(`${c.nama} (${rawSt})`);
+        } else {
+          lainnya.push(`${c.nama}: ${rawSt}`);
         }
       });
 
-      document.getElementById('cekBayarSummary').textContent = `Ringkasan status pembayaran bulan ${periodLabel}`;
+      document.getElementById('cekBayarSummary').textContent =
+        `Data langsung dari Database_Pelanggan — ${formatBulanDisplay(periodLabel)} (Lainnya/Belum aktif/Cuti/Putus: ${lainnya.length})`;
       document.getElementById('countSudahBayar').textContent = sudah.length;
       document.getElementById('countBelumBayar').textContent = belum.length;
-      document.getElementById('listSudahBayar').textContent = sudah.length ? sudah.join(', ') : 'Belum ada';
-      document.getElementById('listBelumBayar').textContent = belum.length ? belum.join(', ') : 'Tidak ada tunggakan di bulan ini';
+      document.getElementById('listSudahBayar').textContent = sudah.length ? sudah.join(', ') : '-';
+      document.getElementById('listBelumBayar').textContent = belum.length ? belum.join(', ') : '-';
     }
 
     function renderStatusPill(rawVal) {
       const v = String(rawVal || '-').trim();
       const u = v.toUpperCase();
       if (!v || v === '-') return `<span class="pill-dash">-</span>`;
-      if (u.includes('LUNAS')) return `<span class="pill pill-lunas">LUNAS</span>`;
-      if (u.includes('BELUM')) return `<span class="pill pill-belum">BELUM</span>`;
-      if (u.includes('GRATIS')) return `<span class="pill pill-gratis">GRATIS</span>`;
-      if (u.includes('CUTI')) return `<span class="pill pill-cuti">CUTI</span>`;
-      if (u.includes('PUTUS')) return `<span class="pill pill-putus">PUTUS</span>`;
+      if (u.includes('LUNAS')) return `<span class="pill pill-lunas">${v}</span>`;
+      if (u.includes('BELUM')) return `<span class="pill pill-belum">${v}</span>`;
+      if (u.includes('GRATIS')) return `<span class="pill pill-gratis">${v}</span>`;
+      if (u.includes('CUTI')) return `<span class="pill pill-cuti">${v}</span>`;
+      if (u.includes('PUTUS')) return `<span class="pill pill-putus">${v}</span>`;
       return `<span class="pill pill-dash">${v}</span>`;
     }
 
@@ -1718,33 +2076,32 @@ Data akan dihapus permanen dari Log_Transaksi.`);
 
       document.getElementById('custTotalCount').textContent = filtered.length;
 
-      // Render Header Matriks Bulan dengan nama bulan yang jelas (Mei 2025, Jun 2025, dst.)
       const headHtml = `
-        <th style="position:sticky; left:0; background:#f8fafc; z-index:2;">ID</th>
-        <th style="position:sticky; left:68px; background:#f8fafc; z-index:2;">Pelanggan</th>
-        <th>Status</th>
-        <th class="num">Tarif</th>
-        ${CLEAN_PERIODS.map(p => `<th class="center" style="min-width:92px;">${p.label}</th>`).join('')}
-        <th class="num">Total Bayar</th>
-        <th>Catatan</th>
+        <th class="sticky-col-id">ID</th>
+        <th class="sticky-col-cust">Pelanggan</th>
+        <th style="min-width:96px;">Status</th>
+        <th class="num" style="min-width:104px; white-space:nowrap;">Tarif</th>
+        ${CLEAN_PERIODS.map(p => `<th class="center" style="min-width:120px; white-space:nowrap;">${p.label}</th>`).join('')}
+        <th class="num" style="min-width:118px; white-space:nowrap;">Total Bayar</th>
+        <th style="min-width:210px;">Catatan</th>
       `;
       document.getElementById('matrixHeadRow').innerHTML = headHtml;
 
       document.getElementById('matrixTableBody').innerHTML = filtered.map(c => {
         const isAktif = String(c.status || '').toLowerCase().includes('aktif') && !String(c.status || '').toLowerCase().includes('non');
         const cellsHtml = CLEAN_PERIODS.map(p => {
-          const val = c.payments ? c.payments[p.key] : '-';
+          const val = getRawSheetCellStatus(c, p.key, p.label);
           return `<td class="center">${renderStatusPill(val)}</td>`;
         }).join('');
 
         return `<tr>
-          <td style="position:sticky; left:0; background:#fff; z-index:1; white-space:nowrap;"><strong>${c.id}</strong></td>
-          <td style="position:sticky; left:68px; background:#fff; z-index:1; min-width:130px;"><strong>${c.nama}</strong><div style="font-size:11px; color:var(--muted);">Penagih: ${c.penagih}</div></td>
+          <td class="sticky-col-id"><strong>${c.id}</strong></td>
+          <td class="sticky-col-cust"><strong>${c.nama}</strong><div style="font-size:11px; color:var(--muted);">Penagih: ${c.penagih}</div></td>
           <td><span class="badge ${isAktif ? 'badge-green' : 'badge-red'}">${c.status}</span></td>
-          <td class="num">${formatRp(c.tarif)}</td>
+          <td class="num" style="white-space:nowrap;">${formatRp(c.tarif)}</td>
           ${cellsHtml}
-          <td class="num" style="color:var(--success);">${formatRp(c.totalDibayar)}</td>
-          <td style="font-size:12px; color:var(--muted); min-width:170px;">${c.catatan || '-'}</td>
+          <td class="num" style="color:var(--success); white-space:nowrap;">${formatRp(c.totalDibayar)}</td>
+          <td style="font-size:12px; color:var(--muted); min-width:200px;">${c.catatan || '-'}</td>
         </tr>`;
       }).join('') || `<tr><td colspan="${5 + CLEAN_PERIODS.length}" style="text-align:center; color:var(--muted);">Tidak ada data pelanggan.</td></tr>`;
     }
@@ -1760,8 +2117,11 @@ Data akan dihapus permanen dari Log_Transaksi.`);
       if (!nama) return;
 
       const btn = document.getElementById('btnSubmitCust');
+      if (btn.dataset.submitting === '1') return;
+      btn.dataset.submitting = '1';
       btn.disabled = true;
       btn.textContent = 'Mendaftarkan...';
+      const requestId = 'CUST-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
 
       try {
         const res = await fetch(APP_URL, {
@@ -1770,6 +2130,7 @@ Data akan dihapus permanen dari Log_Transaksi.`);
           body: JSON.stringify({
             action: 'addCustomer',
             pin: APP_PIN,
+            requestId,
             nama, tarif, penagih, status: 'Aktif', catatan
           })
         });
@@ -1785,6 +2146,7 @@ Data akan dihapus permanen dari Log_Transaksi.`);
       } catch (err) {
         showToast('Gagal menghubungi server Apps Script.');
       } finally {
+        delete btn.dataset.submitting;
         btn.disabled = false;
         btn.textContent = '+ Daftarkan Pelanggan Baru';
       }
