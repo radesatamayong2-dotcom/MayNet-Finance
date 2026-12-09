@@ -1254,6 +1254,28 @@
       return '';
     }
 
+    function getTxBillingMonthKey(t) {
+  const ket = String((t && t.keterangan) || '');
+
+  // Hanya membaca transaksi dengan format "Tagihan Januari 2027"
+  // Tidak memakai bulan uang diterima sebagai pengganti.
+  const monthRegex = new RegExp(
+    '\\bTagihan\\s+(' + MONTH_NAMES_ID.join('|') + ')\\s+(\\d{4})\\b',
+    'i'
+  );
+
+  const match = ket.match(monthRegex);
+  if (!match) return '';
+
+  const idx = MONTH_NAMES_ID.findIndex(
+    m => m.toLowerCase() === match[1].toLowerCase()
+  );
+
+  if (idx < 0) return '';
+
+  return `${match[2]}-${String(idx + 1).padStart(2, '0')}`;
+}
+    
     function populateFilterDropdowns() {
       const monthsSet = new Set();
       const yearsSet = new Set();
@@ -2002,7 +2024,7 @@ Data akan dihapus permanen dari Log_Transaksi.`);
         const matched = ALL_TX.some(t => {
           const jenis = String(t.jenis || '').toUpperCase();
           if (!jenis.includes('PEMASUKAN')) return false;
-          const mk = String(getTxMonthKey(t) || '').slice(0, 7);
+          const mk = String(getTxBillingMonthKey(t) || '').slice(0, 7);
           if (mk !== parsed) return false;
           const ketUp = String(t.keterangan || '').toUpperCase();
           const escId = idUp.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
