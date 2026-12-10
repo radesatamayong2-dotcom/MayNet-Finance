@@ -1171,7 +1171,7 @@
       statusEl.textContent = 'Menyinkronkan data dari Google Sheets...';
 
       const controller = new AbortController();
-      const timeoutMs = 45000;
+      const timeoutMs = 99000;
       const timer = setTimeout(() => {
         controller.abort('Permintaan melebihi batas waktu tunggu (45 detik).');
       }, timeoutMs);
