@@ -1294,12 +1294,17 @@
       const sumMonth = document.getElementById('sumMonth');
       const detMonth = document.getElementById('detMonth');
       const sumYear = document.getElementById('sumYear');
+      const previousSumMonth = sumMonth.value;
+      const previousDetMonth = detMonth.value || 'ALL';
+      const previousSumYear = sumYear.value;
 
       sumMonth.innerHTML = months.map(m => `<option value="${m}">${formatBulanDisplay(formatMonthLabel(m))}</option>`).join('');
-      if (months.length && !sumMonth.value) sumMonth.value = months[0];
+      sumMonth.value = months.includes(previousSumMonth) ? previousSumMonth : (months[0] || '');
       detMonth.innerHTML = `<option value="ALL">Semua Bulan (${months.length})</option>` +
         months.map(m => `<option value="${m}">${formatBulanDisplay(formatMonthLabel(m))}</option>`).join('');
+      detMonth.value = previousDetMonth === 'ALL' || months.includes(previousDetMonth) ? previousDetMonth : 'ALL';
       sumYear.innerHTML = years.map(y => `<option value="${y}">Tahun ${y}</option>`).join('');
+      sumYear.value = years.includes(previousSumYear) ? previousSumYear : (years[0] || '');
 
       const defaultPelaksana = ['Mayong', 'Capik', 'Mangil', 'Teknisi / Lainnya'];
       const pelaksanaSet = new Set(defaultPelaksana);
@@ -1561,6 +1566,15 @@
       kat.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
     }
 
+    // Perbarui tampilan transaksi dari data lokal tanpa meminta seluruh database lagi.
+    // Sinkronisasi penuh tetap dilakukan saat aplikasi pertama kali dibuka dan saat pelanggan ditambah.
+    function refreshTransactionViews() {
+      populateFilterDropdowns();
+      renderSummary();
+      renderDetailTable();
+      renderMonthlyRecap();
+    }
+
     async function submitTransaction(e) {
       e.preventDefault();
       if (!APP_PIN) { openPinModal(); return; }
@@ -1615,7 +1629,23 @@
           showToast('Tersimpan: ' + keterangan);
           document.getElementById('txKeterangan').value = '';
           if (currentInputType !== 'pemasukan') document.getElementById('txNominal').value = '';
-          await loadData();
+
+          // Jika server menandai permintaan sebagai duplikat, ambil ulang data agar status lokal akurat.
+          if (json.duplicateBlocked) {
+            await loadData();
+          } else if (json.record && Number(json.record.row) >= 2) {
+            ALL_TX.push({
+              rowIndex: Number(json.record.row),
+              timestamp: tanggal + ' 10:00:00',
+              jenis, nominal, dompet, pelaksana, kategori, keterangan,
+              bulan: tanggal.slice(0, 7)
+            });
+            refreshTransactionViews();
+            document.getElementById('syncStatus').textContent = `Data lokal diperbarui (${ALL_TX.length} transaksi)`;
+          } else {
+            // Respons tidak membawa nomor baris; lakukan sinkronisasi penuh sebagai pengaman.
+            await loadData();
+          }
         } else {
           showToast(json.message || 'Gagal menyimpan transaksi.');
         }
@@ -1741,7 +1771,21 @@
         if (json.status === 'success') {
           showToast('Perubahan transaksi berhasil disimpan!');
           closeEditModal();
-          await loadData();
+          const tx = ALL_TX.find(x => Number(x.rowIndex) === rowIndex);
+          if (tx) {
+            tx.timestamp = tanggal + ' 10:00:00';
+            tx.nominal = nominal;
+            tx.jenis = jenis;
+            tx.kategori = kategori;
+            tx.pelaksana = pelaksana;
+            tx.dompet = dompet;
+            tx.keterangan = keterangan;
+            tx.bulan = tanggal.slice(0, 7);
+            refreshTransactionViews();
+            document.getElementById('syncStatus').textContent = `Data lokal diperbarui (${ALL_TX.length} transaksi)`;
+          } else {
+            await loadData();
+          }
         } else {
           showToast(json.message || 'Gagal mengedit transaksi.');
         }
@@ -1777,7 +1821,14 @@ Data akan dihapus permanen dari Log_Transaksi.`);
         const json = await res.json();
         if (json.status === 'success') {
           showToast('Transaksi berhasil dihapus!');
-          await loadData();
+          ALL_TX = ALL_TX
+            .filter(t => Number(t.rowIndex) !== rowIndex)
+            .map(t => ({
+              ...t,
+              rowIndex: Number(t.rowIndex) > rowIndex ? Number(t.rowIndex) - 1 : Number(t.rowIndex)
+            }));
+          refreshTransactionViews();
+          document.getElementById('syncStatus').textContent = `Data lokal diperbarui (${ALL_TX.length} transaksi)`;
         } else {
           showToast(json.message || 'Gagal menghapus transaksi.');
         }
